@@ -1,0 +1,139 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 980px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 14px 16px;
+}
+
+.note {
+  margin: 0;
+  color: #56697f;
+  font-size: 14px;
+}
+
+.fields + .note {
+  margin-top: 14px;
+}
+
+.switch {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switch small {
+  display: block;
+  color: #56697f;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.switch button {
+  flex: none;
+}
+
+.sticker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: center;
+}
+
+.switches .switch {
+  padding: 14px 0;
+}
+
+.switches .switch + .switch {
+  border-top: 1px solid var(--panel-border);
+}
+
+.preview {
+  margin: 0;
+  padding: 18px;
+  border-radius: 12px;
+  background: #eaf1fa;
+}
+
+.preview > div {
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 3px 12px rgb(25 52 87 / 0.14);
+}
+
+.preview figcaption {
+  margin-top: 10px;
+  color: #4c607a;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* always in view while the form scrolls */
+.actions {
+  position: sticky;
+  z-index: 4;
+  bottom: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(25 52 87 / 0.1);
+}
+
+.actions p {
+  flex: 1;
+  margin: 0;
+  color: #56697f;
+  font-size: 14px;
+  text-align: right;
+}
+
+.failed {
+  color: #b4232f;
+}
+
+.done {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: #0f6b3d;
+}
+
+@media (max-width: 900px) {
+  /* clears the tab bar and its raised button */
+  .actions {
+    bottom: calc(var(--tabbar) + 24px);
+  }
+
+  .sticker {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fields,
+  .sticker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    order: -1;
+  }
+
+  .actions {
+    padding: 10px;
+  }
+}

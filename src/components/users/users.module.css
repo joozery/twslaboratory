@@ -1,0 +1,215 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.search {
+  flex: 1;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.list {
+  padding: 0;
+  overflow: hidden;
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 150px 96px auto;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 18px;
+  font-size: 14.5px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--panel-border);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #1567c2;
+  font-size: 18px;
+  font-weight: 600;
+  background: #e4effc;
+}
+
+.row[data-inactive] .avatar {
+  color: #66788e;
+  background: #edf1f6;
+}
+
+.row[data-inactive] b {
+  color: #56697f;
+}
+
+.person {
+  min-width: 0;
+}
+
+.person b {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--navy);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.person small {
+  color: #56697f;
+  font-size: 13px;
+}
+
+.person .rowError {
+  display: block;
+  color: #b4232f;
+}
+
+.role {
+  justify-self: start;
+}
+
+.active {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.empty {
+  margin: 0;
+  padding: 48px 20px;
+  color: #56697f;
+  text-align: center;
+}
+
+.permissions {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.permissions th {
+  padding: 10px 6px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.permissions thead th {
+  padding-top: 0;
+  color: #56697f;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.permissions thead th + th,
+.permissions td {
+  width: 21%;
+  text-align: center;
+}
+
+.permissions tbody tr {
+  border-top: 1px solid var(--panel-border);
+}
+
+.permissions td svg {
+  display: block;
+  margin: 0 auto;
+  color: #9aabbf;
+}
+
+.permissions td svg[aria-label="ได้"] {
+  color: #12804a;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.roleOption {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.roleOption b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.roleOption small {
+  color: #56697f;
+  font-size: 13px;
+}
+
+@media (max-width: 1240px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .controls > * {
+    flex: 1 1 100%;
+  }
+
+  .row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 14px;
+  }
+
+  .avatar {
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: 40px;
+    height: 40px;
+  }
+
+  .role {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .active {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .row > button {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+    width: 38px;
+    height: 38px;
+  }
+}

@@ -1,0 +1,106 @@
+.columns {
+  display: flex;
+  flex: 1;
+  min-height: 220px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.columns li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 6px;
+}
+
+.columns li:hover,
+.columns li:focus-visible {
+  background: rgb(26 117 217 / 0.06);
+}
+
+.columns li:focus-visible {
+  outline: 2px solid var(--accent-8);
+}
+
+.plot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  background: repeating-linear-gradient(to top, #e9eff6 0 1px, transparent 1px 25%);
+  border-bottom: 1px solid var(--gray-6);
+}
+
+.plot b {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.plot i {
+  width: min(24px, 62%);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#76baff, var(--chart));
+}
+
+.columns li[data-active] .plot i {
+  background: var(--accent-9);
+}
+
+.tick {
+  padding-top: 6px;
+  color: var(--gray-11);
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bars {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.bars li > i {
+  display: block;
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(26 117 217 / 0.1);
+}
+
+.bars i i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(#76baff, var(--chart));
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--gray-11);
+}
+
+@media (max-width: 1280px) {
+  .tick[data-minor] {
+    visibility: hidden;
+  }
+
+  .tick {
+    display: flex;
+    justify-content: center;
+  }
+}

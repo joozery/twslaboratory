@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 240" fill="none">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1" fill="#fff" opacity=".35"/>
+    </pattern>
+    <g id="strand" stroke="#a3faff" stroke-linecap="round">
+      <path d="M15 -18V18 M30 -34V34 M45 -46V46 M60 -54V54 M75 -59V59 M90 -60V60 M105 -59V59 M120 -54V54 M135 -46V46 M150 -34V34 M165 -18V18" stroke-width="2"/>
+      <path d="M0 0Q90 -120 180 0 M0 0Q90 120 180 0" stroke-width="5"/>
+    </g>
+  </defs>
+  <path fill="url(#dots)" d="M0 0H500V240H0z"/>
+  <g transform="translate(255 120) rotate(-32)">
+    <use href="#strand" x="-360"/><use href="#strand" x="-180"/>
+    <use href="#strand"/><use href="#strand" x="180"/>
+  </g>
+</svg>

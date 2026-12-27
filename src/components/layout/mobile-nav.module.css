@@ -1,0 +1,198 @@
+.bar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .bar {
+    position: fixed;
+    z-index: 10;
+    inset: auto 0 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: var(--tabbar);
+    box-sizing: border-box;
+    padding: 0 6px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--panel-border);
+    background: #fff;
+    box-shadow: 0 -4px 16px rgb(25 52 87 / 0.06);
+    user-select: none;
+  }
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  color: #56697f;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  background: none;
+}
+
+.tab span {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 28px;
+  border-radius: 99px;
+  transition: transform 120ms;
+}
+
+.tab:active span {
+  transform: scale(0.9);
+}
+
+.tab[aria-current],
+.tab[data-active] {
+  color: #1567c2;
+  font-weight: 700;
+}
+
+.active {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 99px;
+  background: #e1eefd;
+}
+
+.active[data-primary] {
+  background: var(--accent-9);
+}
+
+/* registering is the main job, so it stands out from the bar */
+.tab[data-primary] {
+  color: #1567c2;
+}
+
+.tab[data-primary] span {
+  width: 54px;
+  height: 54px;
+  margin-top: -28px;
+  border: 4px solid #fff;
+  box-sizing: content-box;
+  color: #fff;
+  background: var(--accent-9);
+  box-shadow: 0 4px 12px rgb(26 117 217 / 0.32);
+}
+
+/* already on the page: sit flat so it does not cover the form's save bar */
+.tab[data-primary][aria-current] span {
+  width: 52px;
+  height: 28px;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tab:focus-visible {
+  border-radius: 12px;
+  outline: 2px solid var(--accent-8);
+  outline-offset: -3px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(15 35 65 / 0.45);
+  animation: fade 160ms ease-out;
+}
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 21;
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: #fff;
+  animation: rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheetTitle {
+  margin: 8px 4px 10px;
+  color: var(--navy);
+  font-size: 18px;
+}
+
+.sheet ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet li > * {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 60px;
+  padding: 6px 12px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  color: var(--gray-12);
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sheet li > a:active,
+.sheet li > a[aria-current] {
+  background: #e9f2ff;
+}
+
+.sheet li svg {
+  flex: none;
+  color: var(--accent-9);
+}
+
+.sheet small {
+  display: block;
+  color: #56697f;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.close {
+  width: 100%;
+  height: 48px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--gray-12);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  background: #eef3f9;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}

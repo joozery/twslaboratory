@@ -1,0 +1,288 @@
+.shell {
+  --sidebar-width: 244px;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.shell[data-collapsed] {
+  --sidebar-width: 72px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  /* above the page header, so the toggle on the border is not cut off */
+  z-index: 6;
+  height: 100dvh;
+}
+
+.main {
+  min-width: 0;
+}
+
+.content {
+  max-width: 1760px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 24px 24px 32px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  box-sizing: border-box;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--panel-border);
+  background: #fff;
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.heading h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.heading p {
+  margin: 0;
+  color: var(--gray-11);
+  font-size: 14px;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.workDate {
+  width: 172px;
+}
+
+.branch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: #fff;
+}
+
+.branch svg {
+  color: var(--accent-9);
+}
+
+.branch small,
+.userName small {
+  display: block;
+  color: var(--gray-11);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.bell {
+  position: relative;
+}
+
+.bellCount {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  background: #d92d3a;
+}
+
+.alerts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts button {
+  display: grid;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.alerts button:hover {
+  background: var(--accent-3);
+}
+
+.alerts span {
+  color: var(--gray-11);
+  font-size: 13px;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 4px 14px;
+  border: 0;
+  border-left: 1px solid var(--panel-border);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.user:focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--accent-8);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--accent-11);
+  background: #e9f2ff;
+}
+
+.userName {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.shortTitle {
+  display: none;
+}
+
+@media (max-width: 1320px) {
+  .branch,
+  .userName {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .shell,
+  .shell[data-collapsed] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .topbar {
+    gap: 12px;
+    min-height: 64px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  }
+
+  .content {
+    /* clears the tab bar and the raised button */
+    padding: 16px 16px calc(var(--tabbar) + 36px);
+  }
+
+  .heading h1 {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 640px) {
+  .heading p,
+  .user,
+  .longTitle {
+    display: none;
+  }
+
+  .shortTitle {
+    display: inline;
+  }
+
+  .topbar {
+    min-height: 56px;
+  }
+
+  .content {
+    padding-inline: 12px;
+  }
+
+  .tools {
+    gap: 8px;
+  }
+
+  .workDate {
+    width: auto;
+  }
+}
+
+.pageIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--accent-9);
+}
+
+/* Each route uses one cell of the 3 × 2 illustration sheet. */
+.illustration {
+  width: 64px;
+  aspect-ratio: 1;
+  flex: none;
+  background: url("/images/lab-scenes.webp") no-repeat;
+  background-size: 300% 200%;
+}
+
+.illustration[data-page="/register"] { background-position: 50% 0; }
+.illustration[data-page="/patients"] { background-position: 100% 0; }
+.illustration[data-page="/tests"] { background-position: 0 100%; }
+.illustration[data-page="/companies"] { background-position: 50% 100%; }
+.illustration[data-page="/reports"] { background-position: 100% 100%; }
+
+@media (max-width: 1050px) {
+  .illustration { width: 48px; }
+  .heading p { font-size: 13px; }
+}
+
+@media (max-width: 640px) {
+  .illustration { width: 36px; }
+  .topbar { gap: 8px; }
+  .heading h1 { font-size: 18px; white-space: nowrap; }
+  .pageIcon { width: 36px; height: 36px; border-radius: 10px; }
+}

@@ -1,0 +1,122 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+
+.card dt {
+  color: #536580;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.card dd {
+  margin: 0;
+  color: var(--navy);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  color: var(--accent-9);
+  background: rgb(26 117 217 / 0.1);
+}
+
+.card:nth-child(2):not([data-highlight]) .icon {
+  color: #087e75;
+  background: #def7f2;
+}
+
+.card:nth-child(3):not([data-highlight]) .icon {
+  color: #7051c9;
+  background: #f0ecff;
+}
+
+.card[data-highlight] {
+  border-color: transparent;
+  background: var(--brand-gradient);
+}
+
+.card[data-highlight] dt,
+.card[data-highlight] dd {
+  color: #fff;
+}
+
+.card[data-highlight] .icon {
+  color: #fff;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 44px;
+  margin-left: auto;
+}
+
+.spark i {
+  width: 7px;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--chart);
+}
+
+@media (max-width: 1240px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    gap: 10px;
+  }
+
+  .card {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .card dt {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .card dd {
+    font-size: 24px;
+  }
+
+  .icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .icon svg {
+    width: 20px;
+  }
+
+  .spark {
+    display: none;
+  }
+}

@@ -1,0 +1,21 @@
+.skeleton {
+  display: grid;
+  gap: 16px;
+}
+
+.skeleton i {
+  height: 220px;
+  border-radius: 16px;
+  background: #e6edf6;
+  animation: pulse 1.1s ease-in-out infinite alternate;
+}
+
+.skeleton i:first-child {
+  height: 110px;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}

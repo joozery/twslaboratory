@@ -1,0 +1,271 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  /* keeps the top clear of the sticky header when paging */
+  scroll-margin-top: 96px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.controls + * {
+  margin-top: 14px;
+}
+
+.search {
+  flex: 1;
+}
+
+.company {
+  width: 260px;
+}
+
+.group h2 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 4px 8px;
+  color: var(--navy);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.group h2 span {
+  padding: 2px 10px;
+  background: #e3edfb;
+  border-radius: 20px;
+  color: #38577d;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.group ul {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  list-style: none;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 1.4fr) 170px auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 18px;
+  font-size: 14.5px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--panel-border);
+}
+
+.row:hover {
+  background: rgb(26 117 217 / 0.05);
+}
+
+.row small {
+  display: block;
+  overflow: hidden;
+  color: #56697f;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #1567c2;
+  font-size: 18px;
+  font-weight: 600;
+  background: rgb(26 117 217 / 0.12);
+}
+
+.person,
+.work,
+.tests {
+  min-width: 0;
+}
+
+.open {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--navy);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  cursor: pointer;
+}
+
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  border-radius: 14px;
+  outline: 2px solid var(--accent-8);
+  outline-offset: -3px;
+}
+
+.citizenId {
+  margin-left: 10px;
+}
+
+.citizenId,
+.visit {
+  font-variant-numeric: tabular-nums;
+}
+
+.work {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tests b {
+  font-weight: 600;
+}
+
+/* above the stretched button */
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.empty {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 48px 20px;
+  color: #56697f;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.pager p {
+  flex: 1;
+  margin: 0;
+  color: #38577d;
+}
+
+@media (max-width: 1240px) {
+  .row {
+    grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) 146px auto;
+    gap: 12px;
+    padding-inline: 14px;
+  }
+
+  .company {
+    width: 190px;
+  }
+
+  .tests {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    gap: 16px;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .company {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 14px;
+  }
+
+  .avatar {
+    grid-row: 1 / span 3;
+    align-self: start;
+    width: 40px;
+    height: 40px;
+  }
+
+  .work,
+  .visit {
+    grid-column: 2;
+    font-size: 13.5px;
+  }
+
+  .work small {
+    display: none;
+  }
+
+  .visit small {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  .actions {
+    grid-row: 1 / span 3;
+    grid-column: 3;
+    flex-direction: column;
+  }
+
+  .pager p {
+    flex: 1 1 100%;
+  }
+
+  .pager > span {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .row { gap: 5px 8px; padding: 12px 10px; }
+  .actions button { min-height: 36px; min-width: 36px; }
+  .citizenId { display: block; margin: 0; }
+  .visit small { display: block; margin: 0; }
+}
