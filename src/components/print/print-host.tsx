@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Printer } from "lucide-react";
+import { Download, ExternalLink, Eye, FileCode, FileText, Printer } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-button";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { bangkokNow, formatNumber, thaiDate } from "@/lib/format";
@@ -10,7 +10,8 @@ import type { Report } from "@/lib/stats";
 import type { VisitRecord } from "@/lib/types";
 import { barcodeOf } from "@/lib/records";
 import { STICKER_COLORS, STICKER_SIZES, STICKER_SPLITS, stickersFor } from "@/lib/sticker";
-import { downloadStickers, MAX_IMAGE_STICKERS } from "@/lib/sticker-image";
+import { sheetHtml, sheetPdf } from "@/lib/sheet-file";
+import { downloadStickers, MAX_IMAGE_STICKERS, saveFile } from "@/lib/sticker-image";
 import { useSave } from "@/lib/use-save";
 import { useStickerFormat } from "@/lib/use-sticker-format";
 import { useSettings, useTests } from "@/store/clinic-store";
@@ -148,21 +149,73 @@ function PeoplePreview({ job: { records, filters }, onDone }: HostProps<Extract<
 
 function ReferralPreview({ job: { record }, onDone }: HostProps<Extract<PrintJob, { type: "referral" }>>) {
   const { ref, zoom } = useOnePage();
+  const { saving, error, save } = useSave();
+  const [pdf, setPdf] = useState<string | null>(null);
   const code = barcodeOf(record);
+  const fileName = `ใบนำทาง-${code}`;
+  const busy = zoom === null || saving;
+
+  useEffect(() => {
+    if (pdf) return () => URL.revokeObjectURL(pdf);
+  }, [pdf]);
+
+  const openTab = () => {
+    // opened during the click itself, or the browser blocks it
+    const tab = window.open("", "_blank");
+    return save(async () => {
+      if (!tab) throw new Error("เบราว์เซอร์บล็อกแท็บใหม่ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง");
+      try {
+        tab.location.href = URL.createObjectURL(await sheetHtml(ref.current!, fileName, true));
+      } catch (e) {
+        tab.close();
+        throw e;
+      }
+    });
+  };
+
   return (
     <>
       <PrintPreview
         title={`ใบนำทางตรวจสุขภาพ (A4) · ${record.name}`}
         detail={`รหัสบาร์โค้ด ${code} · ${formatNumber(record.tests.length)} รายการตรวจ`}
-        tip="เลือกขนาดกระดาษ A4 และมาตราส่วน 100% · ถ้าต้องการไฟล์ PDF ให้เลือกปลายทางเป็น “บันทึกเป็น PDF”"
+        tip="เลือกขนาดกระดาษ A4 และมาตราส่วน 100%"
         onClose={onDone}
         actions={
-          <ActionButton tone="primary" disabled={zoom === null} onClick={() => printAs(`ใบนำทาง-${code}`)}>
-            <Printer size={14} aria-hidden /> สั่งพิมพ์ / บันทึก PDF
-          </ActionButton>
+          <>
+            {error && (
+              <span role="alert" className={previewStyles.error}>
+                {error}
+              </span>
+            )}
+            <ActionButton tone="primary" disabled={busy} onClick={() => printAs(fileName)}>
+              <Printer size={14} aria-hidden /> สั่งพิมพ์ทันที
+            </ActionButton>
+            <ActionButton tone="green" disabled={busy} onClick={() => save(async () => saveFile(await sheetPdf(ref.current!), `${fileName}.pdf`))}>
+              <FileText size={14} aria-hidden /> บันทึกไฟล์ PDF (.pdf)
+            </ActionButton>
+            <ActionButton
+              tone="outline"
+              disabled={busy}
+              onClick={() => (pdf ? setPdf(null) : save(async () => setPdf(URL.createObjectURL(await sheetPdf(ref.current!)))))}
+            >
+              <Eye size={14} aria-hidden /> {pdf ? "กลับดูแบบฟอร์ม" : "ดูพรีวิว PDF"}
+            </ActionButton>
+            <ActionButton tone="sky" disabled={busy} onClick={openTab}>
+              <ExternalLink size={14} aria-hidden /> เปิดแท็บพิมพ์แยก
+            </ActionButton>
+            <ActionButton
+              disabled={busy}
+              title="ไฟล์หน้าเว็บสำหรับเปิดพิมพ์ภายหลัง"
+              onClick={() => save(async () => saveFile(await sheetHtml(ref.current!, fileName), `${fileName}.html`))}
+            >
+              <FileCode size={14} aria-hidden /> โหลด (.html)
+            </ActionButton>
+          </>
         }
       >
-        <div className={previewStyles.pages}>
+        {pdf && <iframe src={pdf} title={`PDF ${fileName}`} className={previewStyles.pdf} />}
+        {/* stays in the page while the PDF is shown, because the files are made from it */}
+        <div className={previewStyles.pages} style={pdf ? { display: "none" } : undefined}>
           <ReferralSheet ref={ref} record={record} zoom={zoom} />
         </div>
       </PrintPreview>

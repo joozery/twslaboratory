@@ -28,6 +28,11 @@
   background: var(--accent-9);
 }
 
+.button[data-tone="green"] {
+  color: #fff;
+  background: #047857;
+}
+
 .button[data-tone="sky"] {
   border-color: #b8e6fe;
   color: var(--accent-9);
@@ -54,6 +59,11 @@
 .button[data-tone="primary"]:hover:not(:disabled) {
   border-color: transparent;
   background: var(--accent-10);
+}
+
+.button[data-tone="green"]:hover:not(:disabled) {
+  border-color: transparent;
+  background: #065f46;
 }
 
 .button:focus-visible {

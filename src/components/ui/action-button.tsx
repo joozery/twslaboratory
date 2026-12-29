@@ -1,6 +1,6 @@
 import styles from "./action-button.module.css";
 
-type Look = { tone?: "primary" | "sky" | "outline"; small?: boolean };
+type Look = { tone?: "primary" | "green" | "sky" | "outline"; small?: boolean };
 
 const look = ({ tone, small }: Look, className?: string) => ({
   className: className ? `${styles.button} ${className}` : styles.button,
