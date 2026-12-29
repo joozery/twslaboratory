@@ -9,7 +9,7 @@ import { Dialog } from "radix-ui";
 import * as m from "motion/react-m";
 import { slide } from "@/components/motion/variants";
 import { useClinicStore } from "@/store/clinic-store";
-import { navGroupsFor } from "./nav-items";
+import { isActive, navGroupsFor } from "./nav-items";
 import styles from "./mobile-nav.module.css";
 
 /** Bottom tab bar for phones and tablets; everything that does not fit goes in the "more" sheet */
@@ -19,20 +19,22 @@ export function MobileNav() {
   const [main, admin] = navGroupsFor(useClinicStore().me.role);
   const tabs = main.items;
   const more = admin?.items ?? [];
-  const inMore = more.some((i) => i.href === pathname);
+  const inMore = more.some((i) => isActive(i, pathname));
 
   return (
     <m.nav layoutRoot className={styles.bar} aria-label="เมนูหลัก">
-      {tabs.map(({ href, icon: Icon, short }) => {
+      {tabs.map((item) => {
+        const { href, icon: Icon, short } = item;
+        const active = isActive(item, pathname);
         return (
           <Link
             key={href}
             href={href}
             className={styles.tab}
-            aria-current={href === pathname ? "page" : undefined}
+            aria-current={active ? "page" : undefined}
           >
             <span>
-              {href === pathname && <Active href={href} />}
+              {active && <Active href={href} />}
               <Icon size={22} strokeWidth={1.9} aria-hidden />
             </span>
             {short}

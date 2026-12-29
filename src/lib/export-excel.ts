@@ -83,5 +83,5 @@ export function exportTemplate() {
 }
 
 export function exportReport(report: Report) {
-  return save(report.title, report.columns, report.total ? [...report.rows, report.total] : report.rows, [36, 26, 20]);
+  return save(report.title, report.columns, report.total ? [...report.rows, report.total] : report.rows, report.columns.map((_, i) => [36, 26][i] ?? 20));
 }

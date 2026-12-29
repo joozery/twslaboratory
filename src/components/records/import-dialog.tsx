@@ -17,10 +17,10 @@ const PREVIEW = 5;
 const PROBLEMS = 8;
 
 /** Reads the file in the browser and shows what was understood before anything is saved */
-export default function ImportDialog({ onClose }: { onClose: () => void }) {
+export default function ImportDialog({ company: given, onClose }: { company?: string; onClose: () => void }) {
   const store = useClinicStore();
   const tests = useTests();
-  const [company, setCompany] = useState(store.get().settings.company);
+  const [company, setCompany] = useState(given ?? store.get().settings.company);
   const [date, setDate] = useState(store.get().workDate);
   const [file, setFile] = useState<{ name: string; rows: string[][] } | null>(null);
   const [readError, setReadError] = useState("");

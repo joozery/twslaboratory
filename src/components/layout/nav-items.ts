@@ -35,9 +35,16 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         needs: "patients",
         description: "ค้นหารายชื่อ ส่งออกข้อมูล และพิมพ์สติ๊กเกอร์ชุด",
       },
+      {
+        label: "รายชื่อบริษัท",
+        short: "บริษัท",
+        icon: Building2,
+        href: "/companies",
+        needs: "reports",
+        description: "รายชื่อและรายงานแยกตามบริษัท",
+      },
       { label: "หน้าหลัก", short: "หน้าหลัก", icon: House, href: "/", viewerOnly: true, dated: true, description: "ภาพรวมผู้รับบริการและรายการตรวจ" },
       { label: "รายการตรวจ", short: "รายการตรวจ", icon: ClipboardList, href: "/tests", viewerOnly: true, dated: true, description: "จำนวนการตรวจแต่ละรายการ" },
-      { label: "ข้อมูลบริษัท", short: "บริษัท", icon: Building2, href: "/companies", viewerOnly: true, dated: true, description: "จำนวนผู้รับบริการแยกตามบริษัท" },
       { label: "รายงานและสถิติ", short: "สถิติ", icon: ChartColumn, href: "/reports", viewerOnly: true, dated: true, description: "สรุปยอด ส่งออก Excel และพิมพ์ PDF" },
     ],
   },
@@ -52,7 +59,10 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
-export const findNavItem = (pathname: string) => ALL_ITEMS.find((i) => i.href === pathname);
+/** Pages below a menu item, such as one person, belong to it */
+export const isActive = ({ href }: NavItem, pathname: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+
+export const findNavItem = (pathname: string) => ALL_ITEMS.find((i) => isActive(i, pathname));
 
 const allowed = (role: Role) => (i: NavItem) => (i.viewerOnly ? !can(role, "patients") : !i.needs || can(role, i.needs));
 

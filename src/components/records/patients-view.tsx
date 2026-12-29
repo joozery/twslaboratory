@@ -1,11 +1,12 @@
 "use client";
 
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Select, TextField } from "@radix-ui/themes";
 import {
-  ArrowUpRight, Barcode, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Printer, Search, Tags, Upload,
+  ArrowLeft, ArrowUpRight, Barcode, Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Printer, Search, Tags, Upload,
 } from "lucide-react";
 import * as m from "motion/react-m";
 import { rise } from "@/components/motion/variants";
@@ -15,7 +16,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { exportRecords, exportRecordsCsv } from "@/lib/export-excel";
-import { formatNumber, thaiDate } from "@/lib/format";
+import { formatNumber, thaiDate, thaiMonth } from "@/lib/format";
 import { barcodeOf, searchRecords } from "@/lib/records";
 import { isComplete, isFinished, isRegistered, progressOf, stationsOn, type Station, type StationId } from "@/lib/stations";
 import { stickersFor } from "@/lib/sticker";
@@ -50,38 +51,60 @@ const inPlace = (r: VisitRecord, place: string) =>
 
 const names = (values: string[]) => [...new Set(values)].filter(Boolean).sort((a, b) => a.localeCompare(b, "th"));
 
-export function PatientsView({ initialCompany }: { initialCompany?: string }) {
+/** A day, or a whole month as YYYY-MM */
+const periodLabel = (date: string) => (date.length === 7 ? `เดือน${thaiMonth(date)}` : thaiDate(date));
+
+type Props = {
+  /** The report of this company only */
+  company?: string;
+  initialMonth?: string;
+};
+
+export function PatientsView({ company, initialMonth }: Props) {
   const store = useClinicStore();
   const router = useRouter();
-  const records = useRecords();
+  const everyone = useRecords();
+  const records = useMemo(() => (company ? everyone.filter((r) => r.company === company) : everyone), [everyone, company]);
   const tests = useTests();
   const stations = useAllStations();
   const canExport = useCan("export");
   const canRegister = useCan("register");
   const { print, printPeople } = useRecordActions();
   const [format] = useStickerFormat();
-  const [state, setState] = useState<State>("all");
-  const [query, setQuery] = useState("");
-  const [place, setPlace] = useState(initialCompany ? COMPANY + initialCompany : ALL);
-  const [unfinished, setUnfinished] = useState<StationId | typeof ALL>(ALL);
-  const [date, setDate] = useState(ALL);
-  const [page, setPage] = useState(0);
+  // coming back from editing someone: the list is as it was left
+  const path = company ? `/companies?${new URLSearchParams({ name: company, ...(initialMonth && { month: initialMonth }) })}` : "/patients";
+  const [left] = useState(() => store.leftList(path));
+  const [state, setState] = useState<State>((left?.filters.state as State) ?? "all");
+  const [query, setQuery] = useState(left?.filters.query ?? "");
+  const [place, setPlace] = useState(left?.filters.place ?? ALL);
+  const [unfinished, setUnfinished] = useState<StationId | typeof ALL>(left?.filters.unfinished ?? ALL);
+  const [date, setDate] = useState(left?.filters.date ?? initialMonth ?? ALL);
+  const [page, setPage] = useState(left?.page ?? 0);
   const [importing, setImporting] = useState(false);
   const { saving: drawing, error, save } = useSave();
   const deferredQuery = useDeferredValue(query);
   const top = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    store.forgetList();
+    if (left) window.scrollTo({ top: left.scroll, behavior: "instant" });
+  }, [store, left]);
+
   const dates = useMemo(() => [...new Set(records.map((r) => r.date))].sort().reverse(), [records]);
-  const companies = useMemo(() => names([...records.map((r) => r.company), initialCompany ?? ""]), [records, initialCompany]);
+  const months = useMemo(
+    () => [...new Set([...dates.map((d) => d.slice(0, 7)), ...(initialMonth ? [initialMonth] : [])])].sort().reverse(),
+    [dates, initialMonth],
+  );
+  const companies = useMemo(() => names(records.map((r) => r.company)), [records]);
   const departments = useMemo(() => names(records.map((r) => r.department)), [records]);
 
   // the cards follow the date, so they always describe the same people as the table can show
-  const ofDate = useMemo(() => (date === ALL ? records : records.filter((r) => r.date === date)), [records, date]);
+  const ofDate = useMemo(() => (date === ALL ? records : records.filter((r) => r.date.startsWith(date))), [records, date]);
   // a station that was removed the day it was added never had anyone
   const passed = stations.filter((s) => ofDate.some((r) => stationsOn([s], r.date).length));
   const registered = ofDate.filter(isRegistered).length;
   const cards = [
-    { label: date === ALL ? "ทั้งหมดในระบบ" : `ทั้งหมด ${thaiDate(date)}`, value: ofDate.length },
+    { label: date !== ALL ? `ทั้งหมด ${periodLabel(date)}` : company ? "รายชื่อทั้งหมด" : "ทั้งหมดในระบบ", value: ofDate.length },
     { label: "ลงทะเบียนแล้ว", value: registered, tone: "green" },
     { label: "ยังไม่ลงทะเบียน", value: ofDate.length - registered, tone: "red" },
     { label: "ตรวจครบทุกจุด", value: ofDate.filter((r) => isComplete(stations, r)).length, tone: "blue" },
@@ -99,12 +122,12 @@ export function PatientsView({ initialCompany }: { initialCompany?: string }) {
   const start = current * PAGE_SIZE;
   const none = results.length === 0;
   const tooMany = results.length > MAX_IMAGE_STICKERS;
-  const fileName = `ผู้รับบริการ-${date === ALL ? store.today : date}`;
+  const fileName = `${company ? company.replace(/[\\/:*?"<>|]/g, " ") : "ผู้รับบริการ"}-${date === ALL ? store.today : date}`;
 
   /** What the printed list says it contains */
   const filters = [
     STATES[state].label,
-    date !== ALL && `วันที่ ${thaiDate(date)}`,
+    date !== ALL && (date.length === 7 ? periodLabel(date) : `วันที่ ${thaiDate(date)}`),
     place !== ALL && place.slice(2),
     unfinished !== ALL && `ยังไม่เสร็จ: ${stations.find((s) => s.id === unfinished)?.label}`,
     deferredQuery.trim() && `ค้นหา “${deferredQuery.trim()}”`,
@@ -126,6 +149,16 @@ export function PatientsView({ initialCompany }: { initialCompany?: string }) {
 
   return (
     <div className={styles.page}>
+      {company && (
+        <div className={styles.company}>
+          <Link href={initialMonth ? `/companies?month=${initialMonth}` : "/companies"}>
+            <ArrowLeft size={15} aria-hidden /> บริษัททั้งหมด
+          </Link>
+          <h2>
+            <Building2 size={20} aria-hidden /> {company}
+          </h2>
+        </div>
+      )}
       <m.dl variants={rise} className={styles.cards}>
         {cards.map(({ label, value, tone }) => (
           <div key={label}>
@@ -202,25 +235,38 @@ export function PatientsView({ initialCompany }: { initialCompany?: string }) {
             <Select.Trigger aria-label="กรองตามวันที่ตรวจ" />
             <Select.Content position="popper">
               <Select.Item value={ALL}>ทุกวันที่ตรวจ</Select.Item>
-              {dates.map((d) => (
-                <Select.Item key={d} value={d}>
-                  {thaiDate(d)}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
-          <Select.Root size="3" value={place} onValueChange={filter(setPlace)}>
-            <Select.Trigger aria-label="กรองตามหน่วยงานหรือบริษัท" />
-            <Select.Content position="popper">
-              <Select.Item value={ALL}>ทุกหน่วยงาน / บริษัท</Select.Item>
               <Select.Group>
-                <Select.Label>บริษัท</Select.Label>
-                {companies.map((c) => (
-                  <Select.Item key={c} value={COMPANY + c}>
-                    {c}
+                <Select.Label>ทั้งเดือน</Select.Label>
+                {months.map((d) => (
+                  <Select.Item key={d} value={d}>
+                    {periodLabel(d)}
                   </Select.Item>
                 ))}
               </Select.Group>
+              <Select.Group>
+                <Select.Label>วันที่</Select.Label>
+                {dates.map((d) => (
+                  <Select.Item key={d} value={d}>
+                    {thaiDate(d)}
+                  </Select.Item>
+                ))}
+              </Select.Group>
+            </Select.Content>
+          </Select.Root>
+          <Select.Root size="3" value={place} onValueChange={filter(setPlace)}>
+            <Select.Trigger aria-label={company ? "กรองตามหน่วยงาน" : "กรองตามหน่วยงานหรือบริษัท"} />
+            <Select.Content position="popper">
+              <Select.Item value={ALL}>{company ? "ทุกหน่วยงาน" : "ทุกหน่วยงาน / บริษัท"}</Select.Item>
+              {!company && (
+                <Select.Group>
+                  <Select.Label>บริษัท</Select.Label>
+                  {companies.map((c) => (
+                    <Select.Item key={c} value={COMPANY + c}>
+                      {c}
+                    </Select.Item>
+                  ))}
+                </Select.Group>
+              )}
               <Select.Group>
                 <Select.Label>หน่วยงาน</Select.Label>
                 {departments.map((d) => (
@@ -244,7 +290,7 @@ export function PatientsView({ initialCompany }: { initialCompany?: string }) {
           </Select.Root>
         </div>
       </Panel>
-      {importing && <ImportDialog onClose={() => setImporting(false)} />}
+      {importing && <ImportDialog company={company} onClose={() => setImporting(false)} />}
 
       <m.section variants={rise} ref={top} className={styles.table} aria-label="รายชื่อผู้รับบริการ">
         <p role="status">
@@ -303,8 +349,8 @@ export function PatientsView({ initialCompany }: { initialCompany?: string }) {
                         small
                         aria-label={`แก้ไขหรือพิมพ์ ${r.name}`}
                         onClick={() => {
-                          store.openNext(r);
-                          router.push("/register");
+                          store.leaveList({ path, scroll: window.scrollY, filters: { state, query, place, unfinished, date }, page: current });
+                          router.push(`/patients/${encodeURIComponent(r.id)}`);
                         }}
                       >
                         แก้ไข / พิมพ์ <ArrowUpRight size={13} aria-hidden />

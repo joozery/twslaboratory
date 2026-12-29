@@ -4,6 +4,55 @@
   gap: 18px;
 }
 
+.company {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.company a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  background: #fff;
+}
+
+.company a:hover {
+  background: #f1f5f9;
+}
+
+.company h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  color: var(--navy);
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.company > span {
+  color: #475569;
+  font-family: var(--code-font-family);
+  font-size: 13px;
+}
+
+.company h2 svg {
+  flex: none;
+  color: var(--accent-9);
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

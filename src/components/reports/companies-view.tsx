@@ -7,15 +7,15 @@ import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { StatCard } from "@/components/ui/stat-cards";
 import { formatNumber, thaiDayMonth, thaiMonth } from "@/lib/format";
 import { buildReport, companyStats, previousMonth } from "@/lib/stats";
-import { useCan, useTests, useVisits, useWorkDate } from "@/store/clinic-store";
+import { useTests, useVisits, useWorkDate } from "@/store/clinic-store";
 import { MonthSelect, ReportExports } from "./report-controls";
 import reportStyles from "./reports.module.css";
 import styles from "./overview.module.css";
 
+/** For people who may see figures but no names; staff get CompanyGroups */
 export function CompaniesView() {
   const records = useVisits();
   const catalog = useTests();
-  const canSeePatients = useCan("patients");
   const workMonth = useWorkDate().slice(0, 7);
   const [picked, setPicked] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -65,7 +65,7 @@ export function CompaniesView() {
       <section aria-label="รายชื่อบริษัท">
         <h2 className={styles.heading}>
           บริษัท {period}
-          <span>{`เรียงตามจำนวนผู้รับบริการ${canSeePatients ? " กดที่บริษัทเพื่อดูรายชื่อ" : ""}`}</span>
+          <span>เรียงตามจำนวนผู้รับบริการ</span>
         </h2>
         {shown.length === 0 ? (
           <p className={styles.empty}>{search ? "ไม่พบบริษัทที่ค้นหา" : "ยังไม่มีข้อมูลในช่วงนี้"}</p>
@@ -74,7 +74,6 @@ export function CompaniesView() {
             {shown.map((c) => (
               <MetricCard
                 key={c.name}
-                href={canSeePatients ? `/patients?company=${encodeURIComponent(c.name)}` : undefined}
                 icon={Building2}
                 title={c.name}
                 value={c.visits}

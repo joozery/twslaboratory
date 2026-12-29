@@ -10,7 +10,7 @@ import { postingLabel } from "@/lib/stations";
 import { can, ROLE_LABEL } from "@/lib/users";
 import { useClinicStore, useCurrentStations } from "@/store/clinic-store";
 import { useStations } from "@/store/station-store";
-import { navGroupsFor } from "./nav-items";
+import { isActive, navGroupsFor } from "./nav-items";
 import { SidebarItem } from "./sidebar-item";
 import { StationDialog } from "./station-dialog";
 import styles from "./sidebar.module.css";
@@ -42,7 +42,7 @@ export function Sidebar() {
             <ul>
               {group.items.map((item) => (
                 <li key={item.href}>
-                  <SidebarItem item={item} active={item.href === pathname} />
+                  <SidebarItem item={item} active={isActive(item, pathname)} />
                 </li>
               ))}
             </ul>

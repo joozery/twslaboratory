@@ -5,14 +5,11 @@ import { requirePage } from "@/server/auth";
 
 export const metadata: Metadata = { title: "รายงานและดึงข้อมูล" };
 
-/** /patients?company=... opens the list already filtered (used by the companies page) */
-export default async function Page({ searchParams }: PageProps<"/patients">) {
+export default async function Page() {
   await requirePage("patients");
-  const { company } = await searchParams;
-  const initialCompany = typeof company === "string" ? company : undefined;
   return (
     <PageEnter>
-      <PatientsView key={initialCompany} initialCompany={initialCompany} />
+      <PatientsView />
     </PageEnter>
   );
 }

@@ -11,8 +11,8 @@ import type { VisitRecord } from "@/lib/types";
 import type { RecordInput } from "@/lib/records";
 import { can, type Permission, type User, type UserDraft } from "@/lib/users";
 
-type State = { records: VisitRecord[]; workDate: string; users: User[]; settings: Settings; tests: Test[]; stations: Station[]; opening: string | null };
-type Initial = Omit<State, "workDate" | "opening"> & {
+type State = { records: VisitRecord[]; workDate: string; users: User[]; settings: Settings; tests: Test[]; stations: Station[] };
+type Initial = Omit<State, "workDate"> & {
   me: User;
   today: string;
   time: string;
@@ -20,6 +20,8 @@ type Initial = Omit<State, "workDate" | "opening"> & {
   /** The initial records start here; older ones are loaded afterwards */
   recentFrom: string;
 };
+/** A report list as it was when a person was opened from it */
+export type ListView = { path: string; scroll: number; filters: Record<string, string>; page: number };
 type Batch = { now: string; records: VisitRecord[] };
 
 const SYNC_MS = 10_000;
@@ -27,11 +29,12 @@ const SYNC_MS = 10_000;
 // A small external store: components re-render only when the slice they read changes.
 // Writes go to the server first; the screen changes only after the database has accepted them.
 function createClinicStore({ me, today, time, syncedAt, recentFrom, ...data }: Initial) {
-  let state: State = { ...data, workDate: today, opening: null };
+  let state: State = { ...data, workDate: today };
   /** What the server drew. Older visits can arrive while the page is still starting up, so that must use this. */
   const initial = state;
   let lastSync = syncedAt;
   let history: Promise<void> | null = null;
+  let list: ListView | null = null;
   const listeners = new Set<() => void>();
   const set = (patch: Partial<State>) => {
     state = { ...state, ...patch };
@@ -54,9 +57,12 @@ function createClinicStore({ me, today, time, syncedAt, recentFrom, ...data }: I
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    setWorkDate: (workDate: string) => set({ workDate, opening: null }),
-    /** The registration page starts with this person */
-    openNext: ({ id, date }: Pick<VisitRecord, "id" | "date">) => set({ workDate: date, opening: id }),
+    setWorkDate: (workDate: string) => set({ workDate }),
+    leaveList: (view: ListView) => void (list = view),
+    listPath: () => list?.path ?? "/patients",
+    /** The list that was left, if it is this one */
+    leftList: (path: string) => (list?.path === path ? list : null),
+    forgetList: () => void (list = null),
     /** Resolves to the saved record, with the number the server issued */
     async add(record: RecordInput & Pick<VisitRecord, "date" | "time">) {
       const saved = await api<VisitRecord>("POST", "records", record);

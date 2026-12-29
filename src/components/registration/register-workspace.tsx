@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { AlertDialog, Button, Flex } from "@radix-ui/themes";
 import { StationOverview } from "@/components/stations/station-overview";
+import { UnsavedDialog } from "@/components/ui/unsaved-dialog";
 import { useClinicStore, useRecords, useWorkDate } from "@/store/clinic-store";
 import { ActionBar } from "./action-bar";
 import { PatientDetail } from "./patient-detail";
@@ -17,7 +17,7 @@ export function RegisterWorkspace() {
   const firstOf = (date: string) => store.get().records.find((r) => r.date === date)?.id ?? null;
   const [query, setQuery] = useState("");
   // null = the form for a new person
-  const [selected, setSelected] = useState<string | null>(() => store.get().opening ?? firstOf(store.get().workDate));
+  const [selected, setSelected] = useState<string | null>(() => firstOf(store.get().workDate));
   const [dirty, setDirty] = useState(false);
   // what to do once the user agrees to drop unsaved edits
   const [waiting, setWaiting] = useState<(() => void) | null>(null);
@@ -58,24 +58,7 @@ export function RegisterWorkspace() {
         </div>
       </div>
 
-      <AlertDialog.Root open={waiting !== null} onOpenChange={(isOpen) => !isOpen && setWaiting(null)}>
-        <AlertDialog.Content maxWidth="420px">
-          <AlertDialog.Title>ยังไม่ได้บันทึกการแก้ไข</AlertDialog.Title>
-          <AlertDialog.Description>ข้อมูลของ {record?.name} ที่แก้ไว้จะหายไป หากเปิดรายการอื่นตอนนี้</AlertDialog.Description>
-          <Flex gap="3" mt="4" justify="end">
-            <AlertDialog.Cancel>
-              <Button variant="soft" color="gray">
-                กลับไปแก้ไขต่อ
-              </Button>
-            </AlertDialog.Cancel>
-            <AlertDialog.Action>
-              <Button color="red" onClick={() => waiting?.()}>
-                ทิ้งการแก้ไข
-              </Button>
-            </AlertDialog.Action>
-          </Flex>
-        </AlertDialog.Content>
-      </AlertDialog.Root>
+      <UnsavedDialog open={waiting !== null} name={record?.name} onStay={() => setWaiting(null)} onLeave={() => waiting?.()} />
     </div>
   );
 }

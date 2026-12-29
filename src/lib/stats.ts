@@ -1,4 +1,5 @@
 import { addDays, thaiDate, thaiMonth } from "./format";
+import { isComplete, isRegistered, type Station } from "./stations";
 import { CATEGORY_LABEL, type Test, type TestId } from "./tests";
 import type { VisitRecord } from "./types";
 
@@ -70,6 +71,33 @@ export function companyStats(records: VisitRecord[], prefix: string): CompanySta
     map.set(r.company, c);
   }
   return [...map.values()].sort((a, b) => b.visits - a.visits);
+}
+
+export type CompanyGroup = { name: string; people: number; registered: number; complete: number; lastDate: string };
+
+/** Every company's list with how far it is, latest first; prefix works as in countTests */
+export function companyGroups(records: VisitRecord[], stations: readonly Station[], prefix: string): CompanyGroup[] {
+  const map = new Map<string, CompanyGroup>();
+  for (const r of records) {
+    if (!r.date.startsWith(prefix)) continue;
+    const g = map.get(r.company) ?? { name: r.company, people: 0, registered: 0, complete: 0, lastDate: r.date };
+    g.people++;
+    if (isRegistered(r)) g.registered++;
+    if (isComplete(stations, r)) g.complete++;
+    if (r.date > g.lastDate) g.lastDate = r.date;
+    map.set(r.company, g);
+  }
+  return [...map.values()].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.people - a.people);
+}
+
+export function companyGroupsReport(groups: CompanyGroup[], period: string): Report {
+  const rows = groups.map((g) => [g.name, g.people, g.registered, g.people - g.registered, g.complete]);
+  return {
+    title: `รายงานแยกตามบริษัท (${period})`,
+    columns: ["บริษัท", "รายชื่อทั้งหมด", "ลงทะเบียนแล้ว", "ยังไม่ลงทะเบียน", "ตรวจครบทุกจุด"],
+    rows,
+    total: ["รวม", ...[1, 2, 3, 4].map((c) => rows.reduce((n, r) => n + Number(r[c]), 0))],
+  };
 }
 
 /** 2026-01 -> 2025-12 */

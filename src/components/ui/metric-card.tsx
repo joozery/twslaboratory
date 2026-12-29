@@ -12,6 +12,7 @@ type Props = {
   icon: LucideIcon;
   title: string;
   value: number;
+  unit?: string;
   note?: string;
   /** 0 to 1, length of the bar */
   ratio: number;
@@ -29,7 +30,7 @@ export function MetricGrid({ children, wide }: { children: React.ReactNode; wide
 }
 
 /** Must sit inside a MetricGrid */
-export function MetricCard({ icon: Icon, title, value, note, ratio, foot, href }: Props) {
+export function MetricCard({ icon: Icon, title, value, unit = "ครั้ง", note, ratio, foot, href }: Props) {
   return (
     <m.li variants={rise} className={styles.card}>
       <div className={styles.name}>
@@ -39,7 +40,7 @@ export function MetricCard({ icon: Icon, title, value, note, ratio, foot, href }
         <h3>{href ? <Link href={href}>{title}</Link> : title}</h3>
       </div>
       <p className={styles.count}>
-        <AnimatedNumber value={value} /> <span>ครั้ง</span>
+        <AnimatedNumber value={value} /> <span>{unit}</span>
         {note && <small>{note}</small>}
       </p>
       <i className={styles.bar} aria-hidden>
