@@ -4,6 +4,8 @@ export type StationId = string;
 export type Station = {
   id: StationId;
   label: string;
+  /** What happens there, printed on the A4 sheet; only the built-in stations have it */
+  detail?: string;
   /** Added by an admin: people examined on this day or later pass it, earlier visits keep what they had */
   from?: string;
   /** Removed: people examined on this day or later no longer pass it */
@@ -15,11 +17,11 @@ export type StationDraft = Pick<AddedStation, "label" | "after">;
 export const REGISTRATION = "registration";
 
 const BUILT_IN: Station[] = [
-  { id: REGISTRATION, label: "ลงทะเบียน" },
-  { id: "vitals", label: "วัดสัญญาณชีพ" },
-  { id: "lab", label: "เจาะเลือด/แล็บ" },
-  { id: "xray", label: "เอกซเรย์" },
-  { id: "doctor", label: "พบแพทย์" },
+  { id: REGISTRATION, label: "ลงทะเบียน", detail: "ตรวจสอบรายชื่อ ออกรหัสบาร์โค้ด และพิมพ์สติ๊กเกอร์" },
+  { id: "vitals", label: "วัดสัญญาณชีพ", detail: "ชั่งน้ำหนัก ส่วนสูง ความดันโลหิต ชีพจร และดัชนีมวลกาย" },
+  { id: "lab", label: "เจาะเลือด/แล็บ", detail: "เก็บตัวอย่างเลือด ปัสสาวะ และติดบาร์โค้ดสิ่งส่งตรวจ" },
+  { id: "xray", label: "เอกซเรย์", detail: "ถ่ายภาพรังสีทรวงอก (Chest X-Ray)" },
+  { id: "doctor", label: "พบแพทย์", detail: "ตรวจร่างกายและสรุปผลโดยแพทย์" },
 ];
 
 export const MAX_STATIONS = 10;

@@ -123,65 +123,19 @@
   font-weight: 700;
 }
 
-.referral header {
-  display: flex;
-  gap: 10pt;
-  align-items: center;
-  padding-bottom: 8pt;
-  border-bottom: 1pt solid #000;
-}
-
-.referral header p {
-  margin: 0;
-}
-
-.referral header img {
-  width: 52pt;
-}
-
-.referral header > div:last-child {
-  width: 190pt;
-  margin-left: auto;
-  text-align: center;
-}
-
-.referralBarcode {
-  display: block;
+.margins {
   width: 100%;
-  height: 36pt;
+  border-collapse: collapse;
 }
 
-.referral h2 {
-  margin: 12pt 0 6pt;
+.margins > thead td,
+.margins > tfoot td {
+  height: 12mm;
+  padding: 0;
 }
 
-.referral dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4pt 20pt;
-  margin: 0;
-  font-size: 11pt;
-}
-
-.referral dl > div {
-  display: flex;
-  gap: 8pt;
-}
-
-.referral dt {
-  flex: none;
-  width: 95pt;
-  color: #444;
-}
-
-.referral dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.referral dl + p {
-  margin: 8pt 0 0;
-  font-size: 11pt;
+.margins > tbody > tr > td {
+  padding: 0 12mm;
 }
 
 .preview {

@@ -17,7 +17,7 @@ import { useSettings, useTests } from "@/store/clinic-store";
 import { AnySticker } from "./any-sticker";
 import { usePeoplePages, type Turn } from "./people-sheet";
 import { PrintPreview } from "./print-preview";
-import { ReferralSheet } from "./referral-sheet";
+import { ReferralSheet, useOnePage } from "./referral-sheet";
 import styles from "./print.module.css";
 import previewStyles from "./print-preview.module.css";
 
@@ -30,9 +30,10 @@ export type PrintJob =
 type HostProps<J = PrintJob> = { job: J; onDone: () => void };
 type StickerJob = Extract<PrintJob, { type: "sticker" }>;
 
-/** Lists of people and stickers from the report page are checked on screen first; the rest goes straight to the print dialog */
+/** Lists of people, A4 sheets for one person and stickers from the report page are checked on screen first; the rest goes straight to the print dialog */
 export default function PrintHost({ job, onDone }: HostProps) {
   if (job.type === "people") return <PeoplePreview job={job} onDone={onDone} />;
+  if (job.type === "referral") return <ReferralPreview job={job} onDone={onDone} />;
   if (job.type === "sticker" && job.preview) return <StickerPreviewPage job={job} onDone={onDone} />;
   return <PrintNow job={job} onDone={onDone} />;
 }
@@ -48,7 +49,7 @@ function Paper({ children }: { children: React.ReactNode }) {
 }
 
 /** Opens the print dialog by itself, then goes away */
-function PrintNow({ job, onDone }: HostProps<Exclude<PrintJob, { type: "people" }>>) {
+function PrintNow({ job, onDone }: HostProps<Exclude<PrintJob, { type: "people" | "referral" }>>) {
   const done = useEffectEvent(onDone);
 
   useEffect(() => {
@@ -64,19 +65,41 @@ function PrintNow({ job, onDone }: HostProps<Exclude<PrintJob, { type: "people" 
   return (
     <Paper>
       {job.type === "sticker" && <StickerPages job={job} />}
-      {job.type === "referral" && (
-        <>
-          <style>{"@page { size: A4; margin: 12mm }"}</style>
-          <ReferralSheet record={job.record} />
-        </>
-      )}
       {job.type === "report" && (
         <>
-          <style>{`@page { size: A4${job.report.columns.length > 5 ? " landscape" : ""}; margin: 12mm }`}</style>
-          <ReportSheet report={job.report} />
+          <style>{`@page { size: A4${job.report.columns.length > 5 ? " landscape" : ""}; margin: 0 }`}</style>
+          <Margins>
+            <ReportSheet report={job.report} />
+          </Margins>
         </>
       )}
     </Paper>
+  );
+}
+
+/**
+ * Margins on every page that do not depend on the print dialog: "Margins: None", which the stickers need, stays
+ * chosen there and would push the report to the edge of the paper. A table repeats its head and foot on each page.
+ */
+function Margins({ children }: { children: React.ReactNode }) {
+  return (
+    <table role="presentation" className={styles.margins}>
+      <thead>
+        <tr>
+          <td />
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{children}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td />
+        </tr>
+      </tfoot>
+    </table>
   );
 }
 
@@ -118,6 +141,34 @@ function PeoplePreview({ job: { records, filters }, onDone }: HostProps<Extract<
       <Paper>
         <style>{`@page { size: A4 ${turn}; margin: 0 }`}</style>
         {pages}
+      </Paper>
+    </>
+  );
+}
+
+function ReferralPreview({ job: { record }, onDone }: HostProps<Extract<PrintJob, { type: "referral" }>>) {
+  const { ref, zoom } = useOnePage();
+  const code = barcodeOf(record);
+  return (
+    <>
+      <PrintPreview
+        title={`ใบนำทางตรวจสุขภาพ (A4) · ${record.name}`}
+        detail={`รหัสบาร์โค้ด ${code} · ${formatNumber(record.tests.length)} รายการตรวจ`}
+        tip="เลือกขนาดกระดาษ A4 และมาตราส่วน 100% · ถ้าต้องการไฟล์ PDF ให้เลือกปลายทางเป็น “บันทึกเป็น PDF”"
+        onClose={onDone}
+        actions={
+          <ActionButton tone="primary" disabled={zoom === null} onClick={() => printAs(`ใบนำทาง-${code}`)}>
+            <Printer size={14} aria-hidden /> สั่งพิมพ์ / บันทึก PDF
+          </ActionButton>
+        }
+      >
+        <div className={previewStyles.pages}>
+          <ReferralSheet ref={ref} record={record} zoom={zoom} />
+        </div>
+      </PrintPreview>
+      <Paper>
+        <style>{"@page { size: A4 portrait; margin: 0 }"}</style>
+        <ReferralSheet record={record} zoom={zoom} />
       </Paper>
     </>
   );
