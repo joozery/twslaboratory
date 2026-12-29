@@ -9,13 +9,13 @@ import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { StatCard } from "@/components/ui/stat-cards";
 import { formatNumber, thaiDayMonth, thaiMonth } from "@/lib/format";
 import { buildReport, countTests, previousMonth } from "@/lib/stats";
-import { CATEGORY_LABEL, TESTS, type TestCategory, type TestId } from "@/lib/tests";
-import { useClinicStore, useRecords, useWorkDate } from "@/store/clinic-store";
+import { CATEGORY_LABEL, type TestCategory, type TestId } from "@/lib/tests";
+import { useClinicStore, useTests, useVisits, useWorkDate } from "@/store/clinic-store";
 import { MonthSelect, ReportExports } from "./report-controls";
 import reportStyles from "./reports.module.css";
 import styles from "./overview.module.css";
 
-const ICONS: Record<TestId, LucideIcon> = {
+const ICONS: Partial<Record<TestId, LucideIcon>> = {
   cbc: Droplet, fbs: Candy, hba1c: Gauge, "bun-cr": Bean, lipid: Droplets, liver: FlaskRound, ua: TestTube, drug: Pill,
   xray: Bone, physical: Stethoscope, vision: Eye, hearing: Ear, lung: Wind, ekg: HeartPulse,
 };
@@ -23,7 +23,8 @@ const CATEGORIES: TestCategory[] = ["lab", "general"];
 
 export function TestsView() {
   const { today } = useClinicStore();
-  const records = useRecords();
+  const records = useVisits();
+  const catalog = useTests();
   const date = useWorkDate();
   const [picked, setPicked] = useState<string | null>(null);
   const month = picked ?? date.slice(0, 7);
@@ -32,10 +33,10 @@ export function TestsView() {
   const period = useMemo(() => countTests(records, isAll ? "" : month), [records, month, isAll]);
   const before = useMemo(() => (isAll ? null : countTests(records, previousMonth(month))), [records, month, isAll]);
   const day = useMemo(() => countTests(records, date), [records, date]);
-  const report = useMemo(() => buildReport(records, "test", month), [records, month]);
+  const report = useMemo(() => buildReport(records, "test", month, catalog), [records, month, catalog]);
 
   const dayLabel = date === today ? "วันนี้" : thaiDayMonth(date);
-  const max = Math.max(1, ...Object.values(period.counts));
+  const max = Math.max(1, ...period.counts.values());
 
   return (
     <div className={styles.page}>
@@ -56,8 +57,8 @@ export function TestsView() {
       </dl>
 
       {CATEGORIES.map((category) => {
-        const tests = TESTS.filter((t) => t.category === category);
-        const total = tests.reduce((n, t) => n + period.counts[t.id], 0);
+        const tests = catalog.filter((t) => t.category === category);
+        const total = tests.reduce((n, t) => n + (period.counts.get(t.id) ?? 0), 0);
         return (
           <section key={category} aria-label={CATEGORY_LABEL[category]}>
             <h2 className={styles.heading}>
@@ -68,18 +69,18 @@ export function TestsView() {
             </h2>
             <MetricGrid>
               {tests.map((t) => {
-                const count = period.counts[t.id];
+                const count = period.counts.get(t.id) ?? 0;
                 return (
                   <MetricCard
                     key={t.id}
-                    icon={ICONS[t.id]}
+                    icon={ICONS[t.id] ?? FlaskConical}
                     title={t.label}
                     value={count}
                     note={period.people ? `${Math.round((count / period.people) * 100)}% ของผู้รับบริการ` : undefined}
                     ratio={count / max}
                     foot={[
-                      [dayLabel, formatNumber(day.counts[t.id])],
-                      ...(before ? [["เดือนก่อน", formatNumber(before.counts[t.id])] as [string, string]] : []),
+                      [dayLabel, formatNumber(day.counts.get(t.id) ?? 0)],
+                      ...(before ? [["เดือนก่อน", formatNumber(before.counts.get(t.id) ?? 0)] as [string, string]] : []),
                     ]}
                   />
                 );

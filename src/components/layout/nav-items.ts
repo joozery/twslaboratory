@@ -1,93 +1,60 @@
-import {
-  Building2, ChartColumn, ClipboardList, House, Settings, UserCog, UserRound, UserRoundPlus, Users, type LucideIcon,
-} from "lucide-react";
+import { Building2, ChartColumn, ClipboardList, FileChartColumn, House, Settings, UserCog, type LucideIcon } from "lucide-react";
 import { can, type Permission, type Role } from "@/lib/users";
-
-export const SIDEBAR_COOKIE = "tws_sidebar_collapsed";
 
 /** short: used where space is tight, i.e. the tab bar and the phone header */
 export type NavItem = {
   label: string;
-  short?: string;
+  short: string;
   icon: LucideIcon;
   href: string;
   description: string;
-  /** Pages where the work date in the header changes nothing */
-  noDate?: boolean;
-  /** Shown only to roles with this permission */
+  /** Pages with figures of one day show the date picker in the header */
+  dated?: boolean;
   needs?: Permission;
+  /** Only for people who may see reports but no patients; staff work with the two main pages */
+  viewerOnly?: boolean;
 };
 
-export const NAV_GROUPS: { label: string; items: NavItem[]; bottom?: boolean }[] = [
+export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "งานประจำวัน",
+    label: "เมนูปฏิบัติงาน",
     items: [
-      { label: "หน้าหลัก", icon: House, href: "/", description: "ภาพรวมผู้รับบริการและรายการตรวจ" },
       {
-        label: "ลงทะเบียนผู้รับบริการ",
+        label: "ลงทะเบียนและบาร์โค้ด",
         short: "ลงทะเบียน",
-        icon: UserRoundPlus,
+        icon: ClipboardList,
         href: "/register",
         needs: "register",
-        description: "บันทึกข้อมูลผู้เข้ารับการตรวจสุขภาพ และสร้างบาร์โค้ด (Code 128)",
+        description: "ลงทะเบียน พิมพ์บาร์โค้ด และติดตามจุดตรวจ",
       },
       {
-        label: "ข้อมูลผู้รับบริการ",
-        short: "รายชื่อ",
-        icon: Users,
+        label: "รายงานและดึงข้อมูล",
+        short: "รายงาน",
+        icon: FileChartColumn,
         href: "/patients",
         needs: "patients",
-        noDate: true,
-        description: "ค้นหา แก้ไข ตรวจสอบข้อมูลซ้ำ และดูประวัติย้อนหลัง",
+        description: "ค้นหารายชื่อ ส่งออกข้อมูล และพิมพ์สติ๊กเกอร์ชุด",
       },
+      { label: "หน้าหลัก", short: "หน้าหลัก", icon: House, href: "/", viewerOnly: true, dated: true, description: "ภาพรวมผู้รับบริการและรายการตรวจ" },
+      { label: "รายการตรวจ", short: "รายการตรวจ", icon: ClipboardList, href: "/tests", viewerOnly: true, dated: true, description: "จำนวนการตรวจแต่ละรายการ" },
+      { label: "ข้อมูลบริษัท", short: "บริษัท", icon: Building2, href: "/companies", viewerOnly: true, dated: true, description: "จำนวนผู้รับบริการแยกตามบริษัท" },
+      { label: "รายงานและสถิติ", short: "สถิติ", icon: ChartColumn, href: "/reports", viewerOnly: true, dated: true, description: "สรุปยอด ส่งออก Excel และพิมพ์ PDF" },
     ],
   },
   {
-    label: "ข้อมูลและรายงาน",
+    label: "ผู้ดูแลระบบ",
     items: [
-      { label: "รายการตรวจ", icon: ClipboardList, href: "/tests", description: "จำนวนการตรวจแต่ละรายการ" },
-      { label: "ข้อมูลบริษัท", icon: Building2, href: "/companies", description: "จำนวนผู้รับบริการแยกตามบริษัท" },
-      { label: "รายงานและสถิติ", short: "รายงาน", icon: ChartColumn, href: "/reports", description: "สรุปยอด ส่งออก Excel และพิมพ์ PDF" },
-    ],
-  },
-  {
-    label: "ระบบ",
-    bottom: true,
-    items: [
-      {
-        label: "จัดการผู้ใช้งาน",
-        short: "ผู้ใช้งาน",
-        icon: UserCog,
-        href: "/users",
-        needs: "admin",
-        description: "เพิ่ม แก้ไข ระงับ และกำหนดบทบาทของเจ้าหน้าที่",
-        noDate: true,
-      },
-      {
-        label: "ตั้งค่าระบบ",
-        short: "ตั้งค่า",
-        icon: Settings,
-        href: "/settings",
-        needs: "admin",
-        description: "ข้อมูลหน่วยงาน การลงทะเบียน และใบติดตัว",
-        noDate: true,
-      },
+      { label: "จัดการผู้ใช้งาน", short: "ผู้ใช้งาน", icon: UserCog, href: "/users", needs: "admin", description: "เพิ่มอีเมล กำหนดบทบาท และระงับเจ้าหน้าที่" },
+      { label: "ตั้งค่าระบบ", short: "ตั้งค่า", icon: Settings, href: "/settings", needs: "admin", description: "ข้อมูลหน่วยงาน การลงทะเบียน และสติ๊กเกอร์" },
     ],
   },
 ];
 
-/** Reached from the account menu, or the "more" sheet on phones */
-export const ACCOUNT_ITEM: NavItem = {
-  label: "บัญชีของฉัน",
-  short: "บัญชี",
-  icon: UserRound,
-  href: "/account",
-  description: "เปลี่ยนรหัสผ่านและออกจากระบบ",
-  noDate: true,
-};
-
-const ALL_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ACCOUNT_ITEM];
+const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 export const findNavItem = (pathname: string) => ALL_ITEMS.find((i) => i.href === pathname);
 
-export const navItemsFor = (role: Role) => ALL_ITEMS.filter((i) => !i.needs || can(role, i.needs));
+const allowed = (role: Role) => (i: NavItem) => (i.viewerOnly ? !can(role, "patients") : !i.needs || can(role, i.needs));
+
+export const navGroupsFor = (role: Role) =>
+  NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(allowed(role)) })).filter((g) => g.items.length);

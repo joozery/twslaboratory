@@ -9,54 +9,50 @@ import { Dialog } from "radix-ui";
 import * as m from "motion/react-m";
 import { slide } from "@/components/motion/variants";
 import { useClinicStore } from "@/store/clinic-store";
-import { navItemsFor } from "./nav-items";
+import { navGroupsFor } from "./nav-items";
 import styles from "./mobile-nav.module.css";
-
-const TABS = ["/", "/patients", "/register", "/reports"];
-const PRIMARY = "/register";
 
 /** Bottom tab bar for phones and tablets; everything that does not fit goes in the "more" sheet */
 export function MobileNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = navItemsFor(useClinicStore().me.role);
-  const tabs = TABS.flatMap((href) => items.filter((i) => i.href === href));
-  const more = items.filter((i) => !TABS.includes(i.href));
+  const [main, admin] = navGroupsFor(useClinicStore().me.role);
+  const tabs = main.items;
+  const more = admin?.items ?? [];
   const inMore = more.some((i) => i.href === pathname);
 
   return (
     <m.nav layoutRoot className={styles.bar} aria-label="เมนูหลัก">
-      {tabs.map(({ href, icon: Icon, label, short }) => {
+      {tabs.map(({ href, icon: Icon, short }) => {
         return (
           <Link
             key={href}
             href={href}
             className={styles.tab}
-            data-primary={href === PRIMARY || undefined}
             aria-current={href === pathname ? "page" : undefined}
           >
             <span>
               {href === pathname && <Active href={href} />}
-              <Icon size={href === PRIMARY ? 25 : 22} strokeWidth={1.9} aria-hidden />
+              <Icon size={22} strokeWidth={1.9} aria-hidden />
             </span>
-            {short ?? label}
+            {short}
           </Link>
         );
       })}
 
-      <Dialog.Root open={open} onOpenChange={setOpen}>
+      {more.length > 0 && <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger className={styles.tab} data-active={inMore || undefined}>
           <span>
             {inMore && <Active href="more" />}
             <LayoutGrid size={22} strokeWidth={1.9} aria-hidden />
           </span>
-          เพิ่มเติม
+          ผู้ดูแล
         </Dialog.Trigger>
         <Dialog.Portal>
           <Theme accentColor="blue" grayColor="slate" hasBackground={false}>
             <Dialog.Overlay className={styles.overlay} />
             <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
-              <Dialog.Title className={styles.sheetTitle}>เมนูเพิ่มเติม</Dialog.Title>
+              <Dialog.Title className={styles.sheetTitle}>เมนูผู้ดูแลระบบ</Dialog.Title>
               <ul>
                 {more.map(({ label, icon: Icon, href, description }) => (
                   <li key={href}>
@@ -74,7 +70,7 @@ export function MobileNav() {
             </Dialog.Content>
           </Theme>
         </Dialog.Portal>
-      </Dialog.Root>
+      </Dialog.Root>}
     </m.nav>
   );
 }
@@ -87,7 +83,6 @@ function Active({ href }: { href: string }) {
       layoutDependency={href}
       transition={slide}
       className={styles.active}
-      data-primary={href === PRIMARY || undefined}
       aria-hidden
     />
   );

@@ -1,148 +1,107 @@
 "use client";
 
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
-import { Badge, Button, TextField } from "@radix-ui/themes";
-import { CircleCheck, Printer, Save, Trash2, UserRoundPlus } from "lucide-react";
-import * as m from "motion/react-m";
+import { CircleCheck, Printer, Save } from "lucide-react";
 import { useRecordActions } from "@/components/records/record-actions";
-import { DateField } from "@/components/ui/date-field";
-import { Field } from "@/components/ui/field";
+import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { EMPTY_PERSON, fromDraft, nextRegNo, validate } from "@/lib/records";
-import type { TestId } from "@/lib/tests";
+import { DEFAULT_TESTS, type TestId } from "@/lib/tests";
 import { useSave } from "@/lib/use-save";
 import type { FieldErrors, PersonDraft } from "@/lib/types";
-import { useClinicStore, useClock, useRecords, useWorkDate } from "@/store/clinic-store";
-import { BarcodePanel } from "./barcode-panel";
-import { DuplicateNotice } from "./duplicate-notice";
+import { useClinicStore, useClock, useRecords, useSettings, useWorkDate } from "@/store/clinic-store";
 import { PersonFields } from "./person-fields";
+import { StickerPanel } from "./sticker-panel";
 import { TestPicker } from "./test-picker";
-import styles from "./registration.module.css";
+import styles from "./workspace.module.css";
 
-const NO_TESTS: TestId[] = [];
-
-export function RegistrationForm({ continuous }: { continuous: boolean }) {
+/** A new person. onSaved opens them, unless the settings say to keep registering. */
+export function RegistrationForm({ onSaved }: { onSaved: (id: string) => void }) {
   const store = useClinicStore();
   const records = useRecords();
-  const workDate = useWorkDate();
-  const clock = useClock();
+  const date = useWorkDate();
+  const time = useClock();
+  const { company: usualCompany, continuous } = useSettings();
   const { print } = useRecordActions();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const [person, setPerson] = useState<PersonDraft>(EMPTY_PERSON);
-  const [tests, setTests] = useState<TestId[]>(NO_TESTS);
-  // null = follow the clock until the user types a time
-  const [manualTime, setManualTime] = useState<string | null>(null);
+  const [fields, setFields] = useState<PersonDraft>(EMPTY_PERSON);
+  // null = the usual company from the settings, until the user types another one
+  const [company, setCompany] = useState<string | null>(null);
+  const [tests, setTests] = useState<TestId[]>(DEFAULT_TESTS);
   const [submitted, setSubmitted] = useState(false);
-  const [savedId, setSavedId] = useState<string | null>(null);
-  const { saving, error: saveError, save, clearError } = useSave();
+  const [savedName, setSavedName] = useState("");
+  const { saving, error, save } = useSave();
 
-  const regNo = useMemo(() => nextRegNo(records, workDate), [records, workDate]);
-  const errors: FieldErrors = useMemo(() => (submitted ? validate(person, tests) : {}), [submitted, person, tests]);
-  const history = useMemo(
-    () => (person.citizenId.length === 13 ? records.filter((r) => r.citizenId === person.citizenId) : []),
-    [records, person.citizenId],
-  );
-  const sameDay = history.find((r) => r.date === workDate);
-  const time = manualTime ?? clock;
-  // the sticker preview may lag a frame behind so typing stays instant
-  const previewPerson = useDeferredValue(person);
+  const person = useMemo(() => ({ ...fields, company: company ?? usualCompany }), [fields, company, usualCompany]);
+  const regNo = useMemo(() => nextRegNo(records, date), [records, date]);
+  const sameCode = person.code ? records.find((r) => r.date === date && r.code === person.code) : undefined;
+  const errors: FieldErrors = submitted ? validate(person, tests) : {};
+  if (sameCode) errors.code = `${sameCode.name} ใช้รหัสนี้ในวันเดียวกันแล้ว`;
+  // the sticker may lag a frame behind so typing stays instant
+  const shown = useDeferredValue(person);
 
-  const updatePerson = useCallback((patch: Partial<PersonDraft>) => {
-    setSavedId(null);
-    setPerson((p) => ({ ...p, ...patch }));
+  const change = useCallback(({ company: typed, ...patch }: Partial<PersonDraft>) => {
+    setSavedName("");
+    if (typed !== undefined) setCompany(typed);
+    setFields((p) => ({ ...p, ...patch }));
   }, []);
-
-  const reset = (keepJob = false) => {
-    setPerson((p) => (keepJob ? { ...EMPTY_PERSON, company: p.company, department: p.department } : EMPTY_PERSON));
-    if (!keepJob) setTests(NO_TESTS);
-    setManualTime(null);
-    setSubmitted(false);
-  };
 
   const submit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const withPrint = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "print";
     setSubmitted(true);
-    const invalid = Object.keys(validate(person, tests)).length > 0;
-    if (invalid || sameDay) {
+    if (sameCode || Object.keys(validate(person, tests)).length) {
       // wait for the error state to render, then jump to the first problem
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
       return;
     }
-    setSavedId(null);
     save(async () => {
-      const record = await store.add({ ...fromDraft(person, tests), date: workDate, time });
-      reset(continuous);
-      setSavedId(record.id);
+      const record = await store.add({ ...fromDraft(person, tests), date, time });
+      setFields({ ...EMPTY_PERSON, department: continuous ? person.department : "" });
+      setSubmitted(false);
+      if (continuous) {
+        setSavedName(record.name);
+        formRef.current?.querySelector<HTMLElement>("#reg-name")?.focus();
+      } else {
+        setCompany(null);
+        setTests(DEFAULT_TESTS);
+        onSaved(record.id);
+      }
       if (withPrint) print(record);
-      else formRef.current?.querySelector<HTMLElement>("#reg-name")?.focus();
     });
   };
 
   return (
-    <Panel title="ลงทะเบียนผู้รับบริการใหม่" icon={UserRoundPlus}>
-      <div className={styles.formLayout}>
-        <form ref={formRef} onSubmit={submit} noValidate autoComplete="off">
-          <div className={styles.fields}>
-            <Field label="เลขที่ลงทะเบียน" htmlFor="reg-no" required className={styles.half}>
-              <TextField.Root id="reg-no" size="3" value={regNo} readOnly variant="soft" color="gray">
-                <TextField.Slot side="right">
-                  <Badge variant="soft">อัตโนมัติ</Badge>
-                </TextField.Slot>
-              </TextField.Root>
-            </Field>
-            <Field label="วันที่ตรวจ" required className={styles.quarter}>
-              <DateField label="วันที่ตรวจ" value={workDate} onChange={store.setWorkDate} />
-            </Field>
-            <Field label="เวลา" htmlFor="reg-time" className={styles.quarter}>
-              <TextField.Root
-                id="reg-time"
-                size="3"
-                type="time"
-                value={time}
-                onChange={(e) => setManualTime(e.target.value || null)}
-              />
-            </Field>
-            <PersonFields idPrefix="reg" person={person} errors={errors} onChange={updatePerson} />
+    <form ref={formRef} onSubmit={submit} noValidate autoComplete="off" className={styles.detail}>
+      <Panel>
+        <div className={styles.detailHead}>
+          <div>
+            <small>แบบฟอร์มลงทะเบียนใหม่</small>
+            <h2>เพิ่มผู้เข้ารับการตรวจใหม่</h2>
           </div>
-
-          <DuplicateNotice history={history} sameDay={sameDay} onReuse={updatePerson} />
-          <TestPicker selected={tests} error={errors.tests} onChange={setTests} />
-
-          <div className={styles.actions}>
-            <Button type="button" size="3" variant="surface" color="gray" aria-label="ล้างข้อมูล" disabled={saving} onClick={() => { reset(); setSavedId(null); clearError(); }}>
-              <Trash2 size={17} aria-hidden /> <span className={styles.wideOnly}>ล้างข้อมูล</span>
-            </Button>
-            <p role="status" className={styles.saved}>
-              {saveError && <span className={styles.saveError}>{saveError}</span>}
-              {savedId && (
-                <m.span
-                  key={savedId}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 24 }}
-                >
-                  <CircleCheck size={17} aria-hidden /> บันทึก {savedId} แล้ว
-                </m.span>
-              )}
-            </p>
-            <Button type="submit" value="print" size="3" variant="soft" disabled={saving}>
-              <Printer size={17} aria-hidden /> บันทึกและพิมพ์<span className={styles.wideOnly}>บาร์โค้ด</span>
-            </Button>
-            <Button type="submit" value="save" size="3" loading={saving}>
-              <Save size={17} aria-hidden /> บันทึก
-            </Button>
-          </div>
-        </form>
-        <BarcodePanel
-          regNo={regNo}
-          date={workDate}
-          name={previewPerson.name}
-          company={previewPerson.company}
-          testCount={tests.length}
-        />
+          {/* first in the form, so Enter saves without printing */}
+          <ActionButton type="submit" value="save" disabled={saving}>
+            <Save size={15} aria-hidden /> บันทึกข้อมูล
+          </ActionButton>
+          <ActionButton type="submit" value="print" tone="primary" disabled={saving}>
+            <Printer size={15} aria-hidden /> บันทึกและพิมพ์บาร์โค้ด
+          </ActionButton>
+        </div>
+        <p role="status" className={styles.message} data-ok={!error || undefined}>
+          {error ||
+            (savedName && (
+              <>
+                <CircleCheck size={16} aria-hidden /> ลงทะเบียน {savedName} แล้ว
+              </>
+            ))}
+        </p>
+        <PersonFields idPrefix="reg" person={person} autoCode={regNo} errors={errors} onChange={change} />
+      </Panel>
+      <div className={styles.pair}>
+        <TestPicker selected={tests} error={errors.tests} onChange={setTests} />
+        <StickerPanel person={{ ...shown, id: regNo, date, tests }} blocked="บันทึกข้อมูลก่อน จึงจะพิมพ์หรือดาวน์โหลดได้" />
       </div>
-    </Panel>
+    </form>
   );
 }

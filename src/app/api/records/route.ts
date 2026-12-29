@@ -1,5 +1,7 @@
 import { requireUser } from "@/server/auth";
 import { HttpError, readBody, respond } from "@/server/http";
+import { listStations } from "@/server/stations";
+import { listTests } from "@/server/tests";
 import { changedRecords, createRecord, recordsBefore } from "@/server/records";
 
 // a little overlap, so a write that finishes during a check is not missed
@@ -21,7 +23,12 @@ export function GET(request: Request) {
     }
     const since = Date.parse(params.get("since") ?? "");
     if (Number.isNaN(since)) throw new HttpError(400, "ข้อมูลไม่ถูกต้อง");
-    return { now, records: await changedRecords(user, new Date(since - OVERLAP_MS)) };
+    const [records, tests, stations] = await Promise.all([
+      changedRecords(user, new Date(since - OVERLAP_MS)),
+      listTests(),
+      listStations(),
+    ]);
+    return { now, records, tests, stations };
   });
 }
 

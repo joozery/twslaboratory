@@ -7,7 +7,7 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { StatCard } from "@/components/ui/stat-cards";
 import { formatNumber, thaiDayMonth } from "@/lib/format";
 import { buildReport, periodSummary, REPORT_KINDS, type Report, type ReportKind } from "@/lib/stats";
-import { useClinicStore, useRecords, useWorkDate } from "@/store/clinic-store";
+import { useClinicStore, useTests, useVisits, useWorkDate } from "@/store/clinic-store";
 import { chartTitle, ReportChart } from "./report-chart";
 import { MonthSelect, ReportExports } from "./report-controls";
 import styles from "./reports.module.css";
@@ -16,14 +16,15 @@ const KINDS = (Object.keys(REPORT_KINDS) as ReportKind[]).map((value) => ({ valu
 
 export function ReportView() {
   const { today } = useClinicStore();
-  const records = useRecords();
+  const records = useVisits();
+  const catalog = useTests();
   const workMonth = useWorkDate().slice(0, 7);
   const [kind, setKind] = useState<ReportKind>("daily");
   const [picked, setPicked] = useState<string | null>(null);
   // the monthly report always covers every month
   const month = kind === "monthly" ? "all" : (picked ?? workMonth);
 
-  const report = useMemo(() => buildReport(records, kind, month), [records, kind, month]);
+  const report = useMemo(() => buildReport(records, kind, month, catalog), [records, kind, month, catalog]);
   const summary = useMemo(() => periodSummary(records, month === "all" ? "" : month), [records, month]);
 
   return (

@@ -14,7 +14,7 @@
   border-radius: 16px;
   color: white;
   background:
-    linear-gradient(90deg, #103878cc, #10387888 40%, transparent 68%),
+    linear-gradient(90deg, #0a2472cc, #0a247288 40%, transparent 68%),
     #082857 url("/images/dashboard-dna.webp") center / cover no-repeat;
   box-shadow: 0 5px 14px rgb(17 61 130 / 12%);
 }
@@ -90,7 +90,7 @@
   border: 1px solid rgb(255 255 255 / 0.4);
   border-radius: 10px;
   color: #fff;
-  background: #103878ad;
+  background: #0a2472ad;
   font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
@@ -98,11 +98,11 @@
 }
 
 .heroActions a:hover {
-  background: #103878;
+  background: #0a2472;
 }
 
 .heroActions a:first-child {
-  color: #1567c2;
+  color: #0a2472;
   background: #fff;
 }
 
@@ -137,10 +137,6 @@
   grid-column: span 4;
 }
 
-.latest {
-  grid-column: 1 / -1;
-}
-
 .categories {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -154,19 +150,6 @@
   font-weight: 500;
 }
 
-.more {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--accent-11);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.more:hover {
-  text-decoration: underline;
-}
 
 @media (max-width: 1160px) {
   .trend,

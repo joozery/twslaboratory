@@ -7,13 +7,14 @@ import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { StatCard } from "@/components/ui/stat-cards";
 import { formatNumber, thaiDayMonth, thaiMonth } from "@/lib/format";
 import { buildReport, companyStats, previousMonth } from "@/lib/stats";
-import { useCan, useRecords, useWorkDate } from "@/store/clinic-store";
+import { useCan, useTests, useVisits, useWorkDate } from "@/store/clinic-store";
 import { MonthSelect, ReportExports } from "./report-controls";
 import reportStyles from "./reports.module.css";
 import styles from "./overview.module.css";
 
 export function CompaniesView() {
-  const records = useRecords();
+  const records = useVisits();
+  const catalog = useTests();
   const canSeePatients = useCan("patients");
   const workMonth = useWorkDate().slice(0, 7);
   const [picked, setPicked] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function CompaniesView() {
     () => (isAll ? null : new Map(companyStats(records, previousMonth(month)).map((c) => [c.name, c.visits]))),
     [records, month, isAll],
   );
-  const report = useMemo(() => buildReport(records, "company", month), [records, month]);
+  const report = useMemo(() => buildReport(records, "company", month, catalog), [records, month, catalog]);
 
   const visits = companies.reduce((n, c) => n + c.visits, 0);
   const tests = companies.reduce((n, c) => n + c.tests, 0);

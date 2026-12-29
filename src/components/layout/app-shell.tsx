@@ -1,26 +1,13 @@
-"use client";
-
-import { useCallback, useState } from "react";
 import { MobileNav } from "./mobile-nav";
-import { SIDEBAR_COOKIE } from "./nav-items";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import styles from "./layout.module.css";
 
-export function AppShell({ defaultCollapsed, children }: { defaultCollapsed: boolean; children: React.ReactNode }) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-
-  // Kept in a cookie so the server renders the right width and nothing jumps on load
-  const toggle = useCallback(() => {
-    const next = !collapsed;
-    setCollapsed(next);
-    document.cookie = `${SIDEBAR_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
-  }, [collapsed]);
-
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className={styles.shell} data-collapsed={collapsed || undefined}>
+    <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <Sidebar collapsed={collapsed} onToggle={toggle} />
+        <Sidebar />
       </aside>
       <div className={styles.main}>
         <Topbar />

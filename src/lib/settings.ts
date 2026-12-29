@@ -4,7 +4,11 @@ export type Settings = {
   orgName: string;
   branch: string;
   phone: string;
-  /** Registration starts with "keep company and tests" switched on */
+  /** Filled in for new people on every computer */
+  company: string;
+  /** Address of the separate risk-factor app; empty = not known yet */
+  riskUrl: string;
+  /** After saving, stay on the form and keep the company and tests */
   continuous: boolean;
   sticker: StickerOptions;
 };
@@ -13,11 +17,16 @@ export const DEFAULT_SETTINGS: Settings = {
   orgName: "TWS Laboratory",
   branch: "สำนักงานใหญ่",
   phone: "",
+  company: "",
+  riskUrl: "",
   continuous: false,
   sticker: { qr: true, name: true, company: true },
 };
 
-export const MAX_LENGTH = { orgName: 60, branch: 40, phone: 30 };
+export const MAX_LENGTH = { orgName: 60, branch: 40, phone: 30, company: 200, riskUrl: 300 };
+
+/** Only web addresses: anything else, such as javascript:, must never become a link */
+export const isWebAddress = (value: string) => /^https?:\/\/[^\s]+$/i.test(value) && URL.canParse(value);
 
 /** Checks every value and fills in whatever is missing or invalid */
 export function parseSettings(raw: unknown): Settings {
@@ -31,6 +40,8 @@ export function parseSettings(raw: unknown): Settings {
     orgName: text(v.orgName, MAX_LENGTH.orgName, d.orgName) || d.orgName,
     branch: text(v.branch, MAX_LENGTH.branch, d.branch) || d.branch,
     phone: text(v.phone, MAX_LENGTH.phone, d.phone),
+    company: text(v.company, MAX_LENGTH.company, d.company),
+    riskUrl: typeof v.riskUrl === "string" && v.riskUrl.length <= MAX_LENGTH.riskUrl && isWebAddress(v.riskUrl.trim()) ? v.riskUrl.trim() : "",
     continuous: flag(v.continuous, d.continuous),
     sticker: {
       qr: flag(v.sticker?.qr, d.sticker.qr),

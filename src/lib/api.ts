@@ -4,7 +4,7 @@ export function openFresh(path: "/" | "/login") {
 }
 
 /** Calls our own API. Throws an Error whose message can be shown to the user. */
-export async function api<T>(method: "GET" | "POST" | "PATCH" | "PUT", path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api/${path}`, {

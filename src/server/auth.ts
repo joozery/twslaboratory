@@ -4,16 +4,15 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { can, type Permission, type User } from "@/lib/users";
-import { attemptsCollection, sessionsCollection, usersCollection, type UserDoc } from "./db";
+import { sessionsCollection, type UserDoc } from "./db";
 import { HttpError } from "./http";
-import { verifyPassword } from "./passwords";
 
 const COOKIE = "tws_session";
 const SESSION_HOURS = 12;
-const MAX_ATTEMPTS = 8;
-const ATTEMPT_MINUTES = 10;
 
-export const toUser = ({ _id, name, username, role, active }: UserDoc): User => ({ id: _id, name, username, role, active });
+export const toUser = ({ _id, name, email, googleSub, role, active }: UserDoc): User => ({
+  id: _id, name, email: email ?? "", role, active, linked: Boolean(googleSub),
+});
 
 // only the hash is stored, so a leaked database cannot be used to sign in
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -71,30 +70,5 @@ export async function endSession() {
   jar.delete(COOKIE);
 }
 
-/** Signs the user out everywhere, e.g. after a password change */
+/** Signs the user out everywhere, e.g. when suspended */
 export const endAllSessions = async (userId: string) => (await sessionsCollection()).deleteMany({ userId });
-
-/** Counts the attempt before checking the password, so parallel guesses cannot slip past the limit */
-async function countAttempt(username: string) {
-  const attempts = await attemptsCollection();
-  const now = new Date();
-  const until = new Date(now.getTime() + ATTEMPT_MINUTES * 60_000);
-  const expired = { $lte: [{ $ifNull: ["$expiresAt", new Date(0)] }, now] };
-  const doc = await attempts.findOneAndUpdate(
-    { _id: username },
-    [{ $set: { count: { $cond: [expired, 1, { $add: ["$count", 1] }] }, expiresAt: { $cond: [expired, until, "$expiresAt"] } } }],
-    { upsert: true, returnDocument: "after" },
-  );
-  if (doc && doc.count > MAX_ATTEMPTS)
-    throw new HttpError(429, `ลองผิดหลายครั้งเกินไป กรุณารอ ${ATTEMPT_MINUTES} นาทีแล้วลองใหม่`);
-}
-
-export async function checkCredentials(username: string, password: string) {
-  await countAttempt(username);
-  const user = await (await usersCollection()).findOne({ username });
-  const valid = await verifyPassword(password, user?.passwordHash);
-  if (!user || !valid) throw new HttpError(401, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
-  if (!user.active) throw new HttpError(403, "บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแลระบบ");
-  await (await attemptsCollection()).deleteOne({ _id: username });
-  return toUser(user);
-}

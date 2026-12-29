@@ -18,7 +18,8 @@ type Props = { orgName: string; value: StickerOptions; onChange: (patch: Partial
 export function StickerSection({ orgName, value, onChange }: Props) {
   const { today } = useClinicStore();
   return (
-    <Panel title="ใบติดตัวผู้รับบริการ" icon={Tag}>
+    <Panel title="ใบติดตัวขนาด 80 × 50 มม. (แบบเดิม)" icon={Tag}>
+      <p className={styles.note}>ใช้เมื่อเครื่องนั้นเลือกสติ๊กเกอร์ขนาด 8 × 5 ซม. เท่านั้น ขนาดอื่นปรับได้ที่ปุ่ม “ปรับแต่ง” ในหน้าลงทะเบียน</p>
       <div className={styles.sticker}>
         <div className={styles.switches}>
           {OPTIONS.map(({ key, label, hint }) => (

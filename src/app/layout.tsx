@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Thai } from "next/font/google";
+import { IBM_Plex_Sans_Thai, JetBrains_Mono } from "next/font/google";
 import { Theme } from "@radix-ui/themes";
 import "@radix-ui/themes/styles.css";
 import "./globals.css";
 
-const notoSansThai = Noto_Sans_Thai({
+const appFont = IBM_Plex_Sans_Thai({
   subsets: ["thai", "latin"],
-  variable: "--font-noto-sans-thai",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-app",
 });
+
+// codes and figures
+const monoFont = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: { default: "TWS Laboratory", template: "%s | TWS Laboratory" },
@@ -25,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="th" className={notoSansThai.variable}>
+    <html lang="th" className={`${appFont.variable} ${monoFont.variable}`}>
       <body>
         <Theme accentColor="blue" grayColor="slate" radius="medium" appearance="light" hasBackground={false}>
           {children}

@@ -1,5 +1,5 @@
 import { addDays, thaiDate, thaiMonth } from "./format";
-import { CATEGORY_LABEL, TESTS, type TestId } from "./tests";
+import { CATEGORY_LABEL, type Test, type TestId } from "./tests";
 import type { VisitRecord } from "./types";
 
 export type Stats = {
@@ -8,14 +8,14 @@ export type Stats = {
   monthPeople: number;
   monthCompanies: number;
   total: number;
-  testCounts: Record<TestId, number>;
+  testCounts: Map<TestId, number>;
   companyCounts: [string, number][];
 };
 
 /** Everything the summary cards need, in a single pass */
 export function computeStats(records: VisitRecord[], date: string): Stats {
   const month = date.slice(0, 7);
-  const testCounts = Object.fromEntries(TESTS.map((t) => [t.id, 0])) as Record<TestId, number>;
+  const testCounts = new Map<TestId, number>();
   const companies = new Map<string, number>();
   let dayPeople = 0;
   let dayTests = 0;
@@ -28,7 +28,7 @@ export function computeStats(records: VisitRecord[], date: string): Stats {
     if (r.date.startsWith(month)) {
       monthPeople++;
       companies.set(r.company, (companies.get(r.company) ?? 0) + 1);
-      for (const t of r.tests) testCounts[t]++;
+      for (const t of r.tests) testCounts.set(t, (testCounts.get(t) ?? 0) + 1);
     }
   }
   return {
@@ -44,14 +44,14 @@ export function computeStats(records: VisitRecord[], date: string): Stats {
 
 /** Test totals for every record whose date starts with prefix: a day, a month, or "" for everything */
 export function countTests(records: VisitRecord[], prefix: string) {
-  const counts = Object.fromEntries(TESTS.map((t) => [t.id, 0])) as Record<TestId, number>;
+  const counts = new Map<TestId, number>();
   let people = 0;
   let total = 0;
   for (const r of records) {
     if (!r.date.startsWith(prefix)) continue;
     people++;
     total += r.tests.length;
-    for (const t of r.tests) counts[t]++;
+    for (const t of r.tests) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   return { counts, people, total };
 }
@@ -127,7 +127,7 @@ export type Report = {
 };
 
 /** month: YYYY-MM, or "all" */
-export function buildReport(records: VisitRecord[], kind: ReportKind, month: string): Report {
+export function buildReport(records: VisitRecord[], kind: ReportKind, month: string, catalog: readonly Test[]): Report {
   const scoped = month === "all" || kind === "monthly" ? records : records.filter((r) => r.date.startsWith(month));
   const period = month === "all" || kind === "monthly" ? "ทั้งหมด" : thaiMonth(month);
   const title = `รายงาน${REPORT_KINDS[kind]} (${period})`;
@@ -135,7 +135,7 @@ export function buildReport(records: VisitRecord[], kind: ReportKind, month: str
   if (kind === "test") {
     const counts = new Map<string, number>();
     for (const r of scoped) for (const t of r.tests) counts.set(t, (counts.get(t) ?? 0) + 1);
-    const rows = TESTS.map((t) => [t.label, CATEGORY_LABEL[t.category], counts.get(t.id) ?? 0]);
+    const rows = catalog.map((t) => [t.label, CATEGORY_LABEL[t.category], counts.get(t.id) ?? 0]);
     return {
       title,
       columns: ["รายการตรวจ", "ประเภท", "จำนวนครั้ง"],

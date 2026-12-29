@@ -33,9 +33,6 @@ export async function readBody(request: Request): Promise<Record<string, unknown
 /** Always a plain string, so a request can never smuggle in a query object */
 export const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
-/** Untrimmed, for passwords */
-export const rawText = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
-
 /** Name of the unique index that refused a write, if that is what happened */
 export function duplicateKey(error: unknown) {
   if (!(error instanceof MongoServerError) || error.code !== 11000) return null;

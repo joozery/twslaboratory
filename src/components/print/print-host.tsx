@@ -1,47 +1,214 @@
 "use client";
 
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { bangkokNow, thaiDate } from "@/lib/format";
+import { Download, Printer } from "lucide-react";
+import { ActionButton } from "@/components/ui/action-button";
+import { PillTabs } from "@/components/ui/pill-tabs";
+import { bangkokNow, formatNumber, thaiDate } from "@/lib/format";
 import type { Report } from "@/lib/stats";
 import type { VisitRecord } from "@/lib/types";
-import { useSettings } from "@/store/clinic-store";
+import { barcodeOf } from "@/lib/records";
+import { STICKER_COLORS, STICKER_SIZES, stickersFor } from "@/lib/sticker";
+import { downloadStickers } from "@/lib/sticker-image";
+import { useSave } from "@/lib/use-save";
+import { useStickerFormat } from "@/lib/use-sticker-format";
+import { useSettings, useTests } from "@/store/clinic-store";
+import { Label } from "./label";
+import { usePeoplePages, type Turn } from "./people-sheet";
+import { PrintPreview } from "./print-preview";
+import { ReferralSheet } from "./referral-sheet";
 import { Sticker } from "./sticker";
 import styles from "./print.module.css";
+import previewStyles from "./print-preview.module.css";
 
-export type PrintJob = { type: "sticker"; record: VisitRecord } | { type: "report"; report: Report };
+export type PrintJob =
+  | { type: "sticker"; records: VisitRecord[]; copies: number; split: boolean; preview?: boolean }
+  | { type: "people"; records: VisitRecord[]; filters: string }
+  | { type: "referral"; record: VisitRecord }
+  | { type: "report"; report: Report };
 
-/** Mounts the printable content next to the app, opens the print dialog, then goes away */
-export default function PrintHost({ job, onDone }: { job: PrintJob; onDone: () => void }) {
+type HostProps<J = PrintJob> = { job: J; onDone: () => void };
+type StickerJob = Extract<PrintJob, { type: "sticker" }>;
+
+/** Lists of people and stickers from the report page are checked on screen first; the rest goes straight to the print dialog */
+export default function PrintHost({ job, onDone }: HostProps) {
+  if (job.type === "people") return <PeoplePreview job={job} onDone={onDone} />;
+  if (job.type === "sticker" && job.preview) return <StickerPreviewPage job={job} onDone={onDone} />;
+  return <PrintNow job={job} onDone={onDone} />;
+}
+
+/** What reaches the paper. It sits next to the app, which is hidden while printing. */
+function Paper({ children }: { children: React.ReactNode }) {
+  return createPortal(
+    <div data-print-root className={styles.root}>
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
+/** Opens the print dialog by itself, then goes away */
+function PrintNow({ job, onDone }: HostProps<Exclude<PrintJob, { type: "people" }>>) {
   const done = useEffectEvent(onDone);
 
   useEffect(() => {
     const finish = () => done();
     window.addEventListener("afterprint", finish);
-    const timer = setTimeout(() => window.print(), 50);
+    const timer = setTimeout(() => window.print(), 150);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("afterprint", finish);
     };
   }, [job]);
 
-  return createPortal(
-    <div data-print-root className={styles.root}>
-      {job.type === "sticker" ? (
+  return (
+    <Paper>
+      {job.type === "sticker" && <StickerPages job={job} />}
+      {job.type === "referral" && (
         <>
-          <style>{"@page { size: 80mm 50mm; margin: 0 }"}</style>
-          <div className={styles.stickerPage}>
-            <Sticker {...job.record} testCount={job.record.tests.length} />
-          </div>
+          <style>{"@page { size: A4; margin: 12mm }"}</style>
+          <ReferralSheet record={job.record} />
         </>
-      ) : (
+      )}
+      {job.type === "report" && (
         <>
-          <style>{"@page { size: A4; margin: 14mm }"}</style>
+          <style>{`@page { size: A4${job.report.columns.length > 5 ? " landscape" : ""}; margin: 12mm }`}</style>
           <ReportSheet report={job.report} />
         </>
       )}
-    </div>,
-    document.body,
+    </Paper>
+  );
+}
+
+const TURNS = [
+  { value: "portrait", label: "แนวตั้ง" },
+  { value: "landscape", label: "แนวนอน" },
+] as const;
+
+/** Browsers suggest the page title as the name of a saved PDF */
+function printAs(fileName: string) {
+  const title = document.title;
+  document.title = fileName;
+  window.addEventListener("afterprint", () => (document.title = title), { once: true });
+  window.print();
+}
+
+function PeoplePreview({ job: { records, filters }, onDone }: HostProps<Extract<PrintJob, { type: "people" }>>) {
+  const [turn, setTurn] = useState<Turn>("portrait");
+  const { ruler, pages, count } = usePeoplePages(records, filters, turn);
+  return (
+    <>
+      <PrintPreview
+        title={`หน้าเตรียมพิมพ์รายงานผู้เข้ารับบริการ (A4 ${turn === "portrait" ? "แนวตั้ง" : "แนวนอน"})`}
+        detail={`จำนวน ${formatNumber(records.length)} รายการ${count ? ` · ${formatNumber(count)} หน้า` : ""} · ${filters}`}
+        tip="ถ้าต้องการไฟล์ PDF ให้กดปุ่มพิมพ์ แล้วเลือกปลายทางเป็น “บันทึกเป็น PDF”"
+        onClose={onDone}
+        actions={
+          <>
+            <PillTabs label="แนวกระดาษ" value={turn} options={[...TURNS]} onChange={setTurn} />
+            <ActionButton tone="primary" disabled={!pages} onClick={() => printAs(`รายงานผู้เข้ารับบริการ-${bangkokNow().date}`)}>
+              <Printer size={14} aria-hidden /> สั่งพิมพ์ / บันทึก PDF
+            </ActionButton>
+          </>
+        }
+      >
+        {ruler}
+        <div className={previewStyles.pages}>{pages}</div>
+      </PrintPreview>
+      <Paper>
+        <style>{`@page { size: A4 ${turn}; margin: 0 }`}</style>
+        {pages}
+      </Paper>
+    </>
+  );
+}
+
+function StickerPreviewPage({ job, onDone }: HostProps<StickerJob>) {
+  const [format] = useStickerFormat();
+  const { saving, error, save } = useSave();
+  const tests = useTests();
+  const stickers = useStickers(job);
+  const { records, split } = job;
+  const count = formatNumber(stickers.length * job.copies);
+  const size = STICKER_SIZES[format.size].label;
+  const fileName = `สติ๊กเกอร์-${records.length === 1 ? barcodeOf(records[0]) : bangkokNow().date}`;
+  return (
+    <>
+      <PrintPreview
+        title={`หน้าเตรียมพิมพ์สติ๊กเกอร์บาร์โค้ด${records.length === 1 ? ` · ${records[0].name}` : ""}`}
+        detail={`${size} · จำนวน ${count} ดวง · ${STICKER_COLORS[format.color]}`}
+        tip="ตั้งขนาดกระดาษของเครื่องพิมพ์ให้ตรงกับขนาดนี้ · ขอบกระดาษ: ไม่มี (None) · Scale: 100%"
+        onClose={onDone}
+        actions={
+          <>
+            {error && (
+              <span role="alert" className={previewStyles.error}>
+                {error}
+              </span>
+            )}
+            <ActionButton tone="primary" onClick={() => printAs(fileName)}>
+              <Printer size={14} aria-hidden /> สั่งพิมพ์สติ๊กเกอร์ ({count} ดวง)
+            </ActionButton>
+            {format.size !== "80x50" && (
+              <ActionButton
+                tone="sky"
+                disabled={saving}
+                onClick={() => save(() => downloadStickers(records.flatMap((r) => stickersFor(r, tests, split)), format, fileName))}
+              >
+                <Download size={14} aria-hidden /> โหลดรูป (.png)
+              </ActionButton>
+            )}
+          </>
+        }
+      >
+        <div className={previewStyles.stickers} data-single={stickers.length === 1 || undefined}>
+          {stickers.map(({ code, drawing }, i) => (
+            <figure key={i}>
+              <figcaption>
+                <span>ดวงที่ {i + 1}</span>
+                <span>{code}</span>
+              </figcaption>
+              <div className={styles.stickerBox}>{drawing}</div>
+            </figure>
+          ))}
+        </div>
+      </PrintPreview>
+      <Paper>
+        <StickerPages job={job} />
+      </Paper>
+    </>
+  );
+}
+
+/** One drawing per sticker, before copies */
+function useStickers({ records, split }: StickerJob) {
+  const [format] = useStickerFormat();
+  const tests = useTests();
+  return useMemo(
+    () =>
+      records.flatMap((r) => {
+        const code = barcodeOf(r);
+        if (format.size === "80x50") return [{ code, drawing: <Sticker {...r} id={code} testCount={r.tests.length} /> }];
+        return stickersFor(r, tests, split).map((data) => ({ code, drawing: <Label data={data} format={format} /> }));
+      }),
+    [records, split, format, tests],
+  );
+}
+
+function StickerPages({ job }: { job: StickerJob }) {
+  const [format] = useStickerFormat();
+  const { width, height } = STICKER_SIZES[format.size];
+  const pages = useStickers(job).flatMap(({ drawing }) => Array.from({ length: job.copies }, () => drawing));
+  return (
+    <>
+      <style>{`@page { size: ${width}mm ${height}mm; margin: 0 }`}</style>
+      {pages.map((sticker, i) => (
+        <div key={i} className={styles.stickerPage} style={{ width: `${width}mm`, height: `${height}mm` }}>
+          {sticker}
+        </div>
+      ))}
+    </>
   );
 }
 

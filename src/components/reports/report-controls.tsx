@@ -7,12 +7,12 @@ import { useRecordActions } from "@/components/records/record-actions";
 import { exportReport } from "@/lib/export-excel";
 import { thaiMonth } from "@/lib/format";
 import type { Report } from "@/lib/stats";
-import { useCan, useRecords } from "@/store/clinic-store";
+import { useCan, useVisits } from "@/store/clinic-store";
 import styles from "./reports.module.css";
 
 /** month: YYYY-MM, or "all" */
 export function MonthSelect({ month, onChange }: { month: string; onChange: (month: string) => void }) {
-  const records = useRecords();
+  const records = useVisits();
   const months = useMemo(() => {
     const set = new Set(records.map((r) => r.date.slice(0, 7)));
     if (month !== "all") set.add(month);

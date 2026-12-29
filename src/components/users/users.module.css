@@ -1,29 +1,42 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.controls {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.search {
-  flex: 1;
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+  gap: 24px;
 }
 
 .list {
   padding: 0;
   overflow: hidden;
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 20px;
+}
+
+.search {
+  flex: 1 1 150px;
+  max-width: 340px;
+  margin-left: auto;
+}
+
+.added {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 20px;
+  color: #05603a;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  background: #e9faf2;
+}
+
+.added:empty {
+  display: none;
 }
 
 .list ul {
@@ -32,17 +45,35 @@
   list-style: none;
 }
 
+/* the same columns for the headings and every row */
+.columnsHead,
 .row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 150px 96px auto;
+  grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(130px, 1fr) minmax(130px, 1fr) 92px 32px;
   gap: 14px;
   align-items: center;
-  padding: 13px 18px;
+  padding: 13px 20px;
   font-size: 14.5px;
+}
+
+.columnsHead {
+  padding-block: 9px;
+  border-block: 1px solid var(--panel-border);
+  color: #5b6880;
+  font-size: 13px;
+  background: #f8fafc;
+}
+
+.columnsHead span:first-child {
+  grid-column: 1 / span 2;
 }
 
 .row + .row {
   border-top: 1px solid var(--panel-border);
+}
+
+.row:hover {
+  background: #fafbfd;
 }
 
 .avatar {
@@ -51,7 +82,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  color: #1567c2;
+  color: #0a2472;
   font-size: 18px;
   font-weight: 600;
   background: #e4effc;
@@ -63,7 +94,7 @@
 }
 
 .row[data-inactive] b {
-  color: #56697f;
+  color: #5b6880;
 }
 
 .person {
@@ -74,22 +105,52 @@
   display: block;
   overflow-wrap: anywhere;
   color: var(--navy);
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 600;
-}
-
-.person small {
-  color: #56697f;
-  font-size: 13px;
 }
 
 .person .rowError {
   display: block;
   color: #b4232f;
+  font-size: 13px;
+}
+
+.email {
+  overflow: hidden;
+  color: #475569;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .role {
   justify-self: start;
+}
+
+.me {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: #0a2472;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: #e6ebf7;
+}
+
+.state {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #5b6880;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.state[data-state="linked"] {
+  color: #05603a;
+}
+
+.state[data-state="missing"] {
+  color: #8a4b08;
 }
 
 .active {
@@ -102,47 +163,80 @@
 .empty {
   margin: 0;
   padding: 48px 20px;
-  color: #56697f;
+  border-top: 1px solid var(--panel-border);
+  color: #5b6880;
   text-align: center;
 }
 
-.permissions {
-  width: 100%;
-  border-collapse: collapse;
+.rolesTitle {
+  margin: 0 0 12px;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.roleCard {
+  padding: 18px 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--glass-shadow);
+}
+
+.roleCard h3 {
+  margin: 0 0 10px;
+  color: var(--navy);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.roleCard ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roleCard li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #64748b;
   font-size: 14px;
 }
 
-.permissions th {
-  padding: 10px 6px;
-  font-weight: 500;
-  text-align: left;
+.roleCard li[data-allowed] {
+  color: #1e293b;
 }
 
-.permissions thead th {
-  padding-top: 0;
-  color: #56697f;
-  font-size: 13px;
-  line-height: 1.35;
+.roleCard svg {
+  flex: none;
 }
 
-.permissions thead th + th,
-.permissions td {
-  width: 21%;
-  text-align: center;
-}
-
-.permissions tbody tr {
-  border-top: 1px solid var(--panel-border);
-}
-
-.permissions td svg {
-  display: block;
-  margin: 0 auto;
-  color: #9aabbf;
-}
-
-.permissions td svg[aria-label="ได้"] {
+.roleCard li[data-allowed] svg {
   color: #12804a;
+}
+
+.intro,
+.note {
+  margin: 0;
+  color: #5b6880;
+  font-size: 13.5px;
+}
+
+.intro {
+  margin-bottom: 18px;
+}
+
+.note {
+  margin-top: 6px;
 }
 
 .form {
@@ -150,66 +244,95 @@
   gap: 16px;
 }
 
-.roleOption {
-  display: block;
+.roleSelect {
   width: 100%;
-  text-align: left;
 }
 
-.roleOption b {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
+.formActions {
+  display: flex;
+  gap: 10px;
 }
 
-.roleOption small {
-  color: #56697f;
-  font-size: 13px;
+.formActions > button {
+  flex: 1;
 }
 
-@media (max-width: 1240px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .controls {
-    flex-wrap: wrap;
+/* not enough room for a table: each person becomes a small card */
+@media (max-width: 1100px) {
+  .columnsHead {
+    display: none;
   }
 
-  .controls > * {
-    flex: 1 1 100%;
+  .list ul {
+    border-top: 1px solid var(--panel-border);
   }
 
   .row {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 14px;
+    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+    gap: 4px 14px;
   }
 
   .avatar {
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     align-self: start;
-    width: 40px;
-    height: 40px;
   }
 
-  .role {
+  .email {
     grid-row: 2;
     grid-column: 2;
   }
 
+  .role {
+    grid-row: 3;
+    grid-column: 2;
+    margin-top: 4px;
+  }
+
+  .state {
+    grid-row: 3;
+    grid-column: 3 / span 2;
+    justify-self: end;
+  }
+
   .active {
-    grid-row: 2;
+    grid-row: 1 / span 2;
     grid-column: 3;
   }
 
   .row > button {
-    grid-row: 1;
-    grid-column: 3;
-    justify-self: end;
+    grid-row: 1 / span 2;
+    grid-column: 4;
     width: 38px;
     height: 38px;
+  }
+}
+
+@media (max-width: 760px) {
+  .roles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .listHead {
+    padding: 14px;
+  }
+
+  .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .listHead > button {
+    width: 100%;
+  }
+
+  .row {
+    gap: 4px 10px;
+    padding: 14px;
+  }
+
+  /* the switch itself shows it; its name is read out by screen readers */
+  .active > span {
+    display: none;
   }
 }

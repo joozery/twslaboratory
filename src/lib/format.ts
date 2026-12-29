@@ -6,7 +6,7 @@ const MONTHS_LONG = [
   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
 ];
 
-export const SEX_LABEL: Record<Sex, string> = { male: "ชาย", female: "หญิง" };
+export const SEX_LABEL: Record<Sex | "", string> = { male: "ชาย", female: "หญิง", "": "ไม่ระบุเพศ" };
 
 const bangkok = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Bangkok",
@@ -34,6 +34,12 @@ export function addDays(iso: string, days: number) {
 export function thaiDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${MONTHS_SHORT[m - 1]} ${y + 543}`;
+}
+
+/** 2026-12-29 -> 29/12/69, for small labels */
+export function shortThaiDate(iso: string) {
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${String(Number(y) + 543).slice(2)}`;
 }
 
 export function thaiDayMonth(iso: string) {
@@ -65,7 +71,7 @@ export function formatCitizenId(digits: string) {
 
 /** Hides the middle of the ID wherever the full number is not needed (PDPA) */
 export function maskCitizenId(digits: string) {
-  return `${digits[0]}-${digits.slice(1, 5)}-xxxxx-xx-${digits[12]}`;
+  return digits ? `${digits[0]}-${digits.slice(1, 5)}-xxxxx-xx-${digits[12]}` : "";
 }
 
 export function isValidCitizenId(digits: string) {

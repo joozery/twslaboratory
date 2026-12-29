@@ -1,7 +1,16 @@
 export type Role = "admin" | "registrar" | "viewer";
 
-export type User = { id: string; name: string; username: string; role: Role; active: boolean };
-export type UserDraft = Omit<User, "id" | "active">;
+export type User = {
+  id: string;
+  name: string;
+  /** The Google account this person signs in with. Empty only for accounts from before Google sign-in. */
+  email: string;
+  role: Role;
+  active: boolean;
+  /** Has signed in with Google at least once, so this account is known to work */
+  linked: boolean;
+};
+export type UserDraft = Pick<User, "name" | "email" | "role">;
 
 export const ROLES: Role[] = ["admin", "registrar", "viewer"];
 export const ROLE_LABEL: Record<Role, string> = {
@@ -24,20 +33,17 @@ export const PERMISSIONS: { id: Permission; label: string; roles: Role[] }[] = [
 export const can = (role: Role, permission: Permission) =>
   PERMISSIONS.some((p) => p.id === permission && p.roles.includes(role));
 
-export const passwordProblem = (password: string) =>
-  password.length < 8 ? "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" : undefined;
-
-/** The system must always keep one admin who can get in */
+/** The system must always keep one admin who can really get in, not merely one with an address typed in */
 export const isLastAdmin = (users: User[], id: string) => {
-  const admins = users.filter((u) => u.role === "admin" && u.active);
+  const admins = users.filter((u) => u.role === "admin" && u.active && u.linked);
   return admins.length === 1 && admins[0].id === id;
 };
 
 export function validateUser(draft: UserDraft, others: User[]) {
   const e: Partial<Record<keyof UserDraft, string>> = {};
   if (!draft.name.trim()) e.name = "กรุณากรอกชื่อ - นามสกุล";
-  if (!/^[a-z0-9._-]{3,30}$/.test(draft.username))
-    e.username = "ใช้ตัวอักษรอังกฤษ ตัวเลข จุด หรือขีด อย่างน้อย 3 ตัว";
-  else if (others.some((u) => u.username === draft.username)) e.username = "ชื่อผู้ใช้นี้มีแล้ว";
+  if (!draft.email) e.email = "กรุณากรอกอีเมล Google";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) e.email = "กรุณาตรวจสอบอีเมล";
+  else if (others.some((u) => u.email === draft.email)) e.email = "อีเมลนี้มีผู้ใช้งานอื่นใช้แล้ว";
   return e;
 }

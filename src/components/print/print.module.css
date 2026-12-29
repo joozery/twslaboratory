@@ -1,7 +1,7 @@
 .root {
   display: none;
   color: #000;
-  font-family: var(--font-noto-sans-thai), sans-serif;
+  font-family: var(--font-app), sans-serif;
 }
 
 @media print {
@@ -11,9 +11,11 @@
 }
 
 .stickerPage {
-  width: 80mm;
-  height: 50mm;
   overflow: hidden;
+}
+
+.stickerPage + .stickerPage {
+  break-before: page;
 }
 
 .stickerBox {
@@ -119,4 +121,135 @@
 
 .reportTotal td {
   font-weight: 700;
+}
+
+.referral header {
+  display: flex;
+  gap: 10pt;
+  align-items: center;
+  padding-bottom: 8pt;
+  border-bottom: 1pt solid #000;
+}
+
+.referral header p {
+  margin: 0;
+}
+
+.referral header img {
+  width: 52pt;
+}
+
+.referral header > div:last-child {
+  width: 190pt;
+  margin-left: auto;
+  text-align: center;
+}
+
+.referralBarcode {
+  display: block;
+  width: 100%;
+  height: 36pt;
+}
+
+.referral h2 {
+  margin: 12pt 0 6pt;
+}
+
+.referral dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4pt 20pt;
+  margin: 0;
+  font-size: 11pt;
+}
+
+.referral dl > div {
+  display: flex;
+  gap: 8pt;
+}
+
+.referral dt {
+  flex: none;
+  width: 95pt;
+  color: #444;
+}
+
+.referral dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.referral dl + p {
+  margin: 8pt 0 0;
+  font-size: 11pt;
+}
+
+.preview {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #e8eef6;
+}
+
+.preview > * {
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgb(15 35 70 / 18%);
+}
+
+.format {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 14px;
+  padding: 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.format > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.format > div > span,
+.format > p {
+  margin: 0;
+  color: #475569;
+  font-size: 12.5px;
+}
+
+.format > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.format button {
+  min-height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  color: #334155;
+  font: inherit;
+  font-size: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.format button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent-9);
+}
+
+.format button:focus-visible {
+  outline: 2px solid var(--accent-8);
+  outline-offset: 1px;
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@radix-ui/themes";
+import { Button, TextField } from "@radix-ui/themes";
 import { CircleCheck, ClipboardPen, DatabaseBackup, RotateCcw, Save } from "lucide-react";
+import { Field } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
-import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, isWebAddress, MAX_LENGTH, type Settings } from "@/lib/settings";
 import { useSave } from "@/lib/use-save";
 import { useClinicStore, useSettings } from "@/store/clinic-store";
 import { OrganizationSection } from "./organization-section";
@@ -25,7 +26,8 @@ export function SettingsView() {
     clearError();
     setDraft((d) => ({ ...d, ...patch }));
   };
-  const complete = Boolean(draft.orgName.trim() && draft.branch.trim());
+  const badLink = draft.riskUrl.trim() !== "" && !isWebAddress(draft.riskUrl.trim());
+  const complete = Boolean(draft.orgName.trim() && draft.branch.trim()) && !badLink;
   const dirty = !same(draft, saved);
 
   return (
@@ -41,6 +43,8 @@ export function SettingsView() {
           orgName: draft.orgName.trim(),
           branch: draft.branch.trim(),
           phone: draft.phone.trim(),
+          company: draft.company.trim(),
+          riskUrl: draft.riskUrl.trim(),
         };
         save(async () => {
           await store.setSettings(clean);
@@ -52,6 +56,33 @@ export function SettingsView() {
       <OrganizationSection value={draft} onChange={change} />
 
       <Panel title="การลงทะเบียน" icon={ClipboardPen}>
+        <div className={styles.fields}>
+          <Field label="ชื่อบริษัทตั้งต้นสำหรับคนใหม่" htmlFor="set-company">
+            <TextField.Root
+              id="set-company"
+              size="3"
+              maxLength={MAX_LENGTH.company}
+              value={draft.company}
+              onChange={(e) => change({ company: e.target.value })}
+            />
+          </Field>
+          <Field label="ลิงก์แอปปัจจัยเสี่ยง" htmlFor="set-risk" error={badLink ? "ลิงก์ต้องขึ้นต้นด้วย https://" : undefined}>
+            <TextField.Root
+              id="set-risk"
+              size="3"
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              maxLength={MAX_LENGTH.riskUrl}
+              color={badLink ? "red" : undefined}
+              aria-invalid={badLink || undefined}
+              aria-describedby={badLink ? "set-risk-error" : undefined}
+              value={draft.riskUrl}
+              onChange={(e) => change({ riskUrl: e.target.value })}
+            />
+          </Field>
+        </div>
+        <p className={styles.note}>เมื่อใส่ลิงก์แล้ว ปุ่ม “ส่งไปตรวจปัจจัยเสี่ยง” จะเปิดแอปนั้นในแท็บใหม่ โดยไม่ส่งข้อมูลผู้รับบริการไปด้วย</p>
         <SettingSwitch
           label="เปิดลงทะเบียนต่อเนื่องไว้เสมอ"
           hint="คงบริษัทและรายการตรวจไว้หลังบันทึก เหมาะกับการตรวจทั้งบริษัท"

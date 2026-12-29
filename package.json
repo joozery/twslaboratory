@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sample:add": "node --env-file=.env.local scripts/sample-data.mjs add",
+    "sample:today": "node --env-file=.env.local scripts/sample-data.mjs today",
+    "sample:clear": "node --env-file=.env.local scripts/sample-data.mjs clear"
   },
   "dependencies": {
     "@radix-ui/react-icons": "^1.3.2",

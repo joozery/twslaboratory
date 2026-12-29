@@ -4,7 +4,7 @@ import { createUser } from "@/server/users";
 
 export function POST(request: Request) {
   return respond(async () => {
-    await requireUser("admin");
-    return createUser(await readBody(request));
+    const me = await requireUser("admin");
+    return createUser(me, await readBody(request));
   });
 }

@@ -1,25 +1,23 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
-import { ArrowRight, Building2, CalendarDays, ChartColumn, ClipboardList, ListChecks, Users } from "lucide-react";
+import { Building2, CalendarDays, ChartColumn, ClipboardList, Users } from "lucide-react";
 import { BarList } from "@/components/charts/bar-list";
 import { ColumnChart } from "@/components/charts/column-chart";
-import { RecordsTable } from "@/components/records/records-table";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat-cards";
 import { thaiDate, thaiDayMonth, thaiMonth } from "@/lib/format";
 import { dailyCounts } from "@/lib/stats";
-import { CATEGORY_LABEL, TESTS, type TestCategory } from "@/lib/tests";
-import { useCan, useRecords, useStats, useWorkDate } from "@/store/clinic-store";
+import { CATEGORY_LABEL, type TestCategory } from "@/lib/tests";
+import { useStats, useTests, useVisits, useWorkDate } from "@/store/clinic-store";
 import { TodayHero } from "./today-hero";
 import styles from "./dashboard.module.css";
 
 const CATEGORIES: TestCategory[] = ["lab", "general"];
 
 export function Dashboard() {
-  const records = useRecords();
-  const canSeePatients = useCan("patients");
+  const records = useVisits();
+  const tests = useTests();
   const date = useWorkDate();
   const stats = useStats();
   const daily = useMemo(
@@ -33,7 +31,7 @@ export function Dashboard() {
     [records, date],
   );
   const month = thaiMonth(date.slice(0, 7));
-  const maxTests = Math.max(...Object.values(stats.testCounts));
+  const maxTests = Math.max(1, ...stats.testCounts.values());
 
   return (
     <div className={styles.dashboard}>
@@ -59,29 +57,16 @@ export function Dashboard() {
               <h3>{CATEGORY_LABEL[category]}</h3>
               <BarList
                 max={maxTests}
-                data={TESTS.filter((t) => t.category === category)
-                  .map((t): [string, number] => [t.label, stats.testCounts[t.id]])
-                  .sort((a, b) => b[1] - a[1])}
+                data={tests
+                  .filter((t) => t.category === category)
+                  .map((t): [string, number] => [t.label, stats.testCounts.get(t.id) ?? 0])
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 8)}
               />
             </div>
           ))}
         </div>
       </Panel>
-
-      {canSeePatients && (
-        <Panel
-          title="รายการลงทะเบียนล่าสุด"
-          icon={ListChecks}
-          className={styles.latest}
-          action={
-            <Link href="/patients" className={styles.more}>
-              ดูทั้งหมด <ArrowRight size={16} aria-hidden />
-            </Link>
-          }
-        >
-          <RecordsTable records={records.slice(0, 5)} />
-        </Panel>
-      )}
     </div>
   );
 }

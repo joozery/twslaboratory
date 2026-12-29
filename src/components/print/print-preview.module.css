@@ -1,0 +1,124 @@
+.preview {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #0b1736;
+  background: #d5dce7;
+}
+
+.preview[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.preview > header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--panel-border);
+  background: #fff;
+}
+
+.preview > header h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.preview > header p {
+  margin: 0;
+  color: #5b6880;
+  font-size: 12.5px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.tip {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 16px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 12.5px;
+  background: #fff;
+}
+
+.pages {
+  display: grid;
+  gap: 18px;
+  justify-content: center;
+}
+
+.pages > * {
+  box-shadow: 0 4px 18px rgb(15 35 70 / 18%);
+}
+
+/* paper wider than the screen starts at the left edge, where it can be scrolled to */
+@media (max-width: 860px) {
+  .pages {
+    justify-content: start;
+  }
+}
+
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.stickers[data-single] {
+  max-width: 440px;
+}
+
+.stickers figure {
+  margin: 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f1f4f9;
+}
+
+.stickers figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #5b6880;
+  font-size: 12px;
+}
+
+.error {
+  color: #b42318;
+}
+
+@media (max-width: 640px) {
+  .preview > header {
+    padding: 10px 14px;
+  }
+
+  .body {
+    padding: 12px;
+  }
+}

@@ -1,20 +1,20 @@
 "use client";
 
-import { createContext, use, useCallback, useMemo, useState } from "react";
+import { createContext, use, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { PrintJob } from "@/components/print/print-host";
 import type { Report } from "@/lib/stats";
 import type { VisitRecord } from "@/lib/types";
 
-// Not needed for first paint: each one is downloaded the first time it is used
-const RecordDialog = dynamic(() => import("./record-dialog"), { ssr: false });
-const EditDialog = dynamic(() => import("./edit-dialog"), { ssr: false });
+// Not needed for first paint: downloaded the first time something is printed
 const PrintHost = dynamic(() => import("@/components/print/print-host"), { ssr: false });
 
 type Actions = {
-  view: (id: string) => void;
-  edit: (id: string) => void;
-  print: (record: VisitRecord) => void;
+  /** Stickers for one or many people; split prints one per container, preview shows them before printing */
+  print: (records: VisitRecord | VisitRecord[], options?: { copies?: number; split?: boolean; preview?: boolean }) => void;
+  printReferral: (record: VisitRecord) => void;
+  /** The list of people, shown before printing */
+  printPeople: (records: VisitRecord[], filters: string) => void;
   printReport: (report: Report) => void;
 };
 
@@ -26,17 +26,16 @@ export function useRecordActions() {
   return actions;
 }
 
-/** One set of dialogs for the whole app, instead of one per table row */
+/** Printing, for the whole app */
 export function RecordActionsProvider({ children }: { children: React.ReactNode }) {
-  const [dialog, setDialog] = useState<{ mode: "view" | "edit"; id: string } | null>(null);
   const [job, setJob] = useState<PrintJob | null>(null);
-  const close = useCallback(() => setDialog(null), []);
 
   const actions = useMemo<Actions>(
     () => ({
-      view: (id) => setDialog({ mode: "view", id }),
-      edit: (id) => setDialog({ mode: "edit", id }),
-      print: (record) => setJob({ type: "sticker", record }),
+      print: (records, { copies = 1, split = false, preview } = {}) =>
+        setJob({ type: "sticker", records: [records].flat(), copies, split, preview }),
+      printReferral: (record) => setJob({ type: "referral", record }),
+      printPeople: (records, filters) => setJob({ type: "people", records, filters }),
       printReport: (report) => setJob({ type: "report", report }),
     }),
     [],
@@ -45,8 +44,6 @@ export function RecordActionsProvider({ children }: { children: React.ReactNode 
   return (
     <ActionsContext value={actions}>
       {children}
-      {dialog?.mode === "view" && <RecordDialog id={dialog.id} onClose={close} />}
-      {dialog?.mode === "edit" && <EditDialog key={dialog.id} id={dialog.id} onClose={close} />}
       {job && <PrintHost job={job} onDone={() => setJob(null)} />}
     </ActionsContext>
   );

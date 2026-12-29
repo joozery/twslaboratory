@@ -37,7 +37,7 @@ export function OrganizationSection({ value, onChange }: Props) {
           );
         })}
       </div>
-      <p className={styles.note}>ชื่อและเบอร์โทรอยู่บนหัวรายงานที่พิมพ์ ชื่ออยู่บนใบติดตัว และสาขาอยู่บนแถบด้านบน</p>
+      <p className={styles.note}>ชื่อและเบอร์โทรอยู่บนหัวรายงานที่พิมพ์ และชื่ออยู่บนใบติดตัว</p>
     </Panel>
   );
 }

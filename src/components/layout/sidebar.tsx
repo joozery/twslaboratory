@@ -3,69 +3,73 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import * as m from "motion/react-m";
-import { useClinicStore, useRecords } from "@/store/clinic-store";
-import { NAV_GROUPS, navItemsFor } from "./nav-items";
+import { InstallButton } from "@/components/ui/install-button";
+import { postingLabel } from "@/lib/stations";
+import { can, ROLE_LABEL } from "@/lib/users";
+import { useClinicStore, useCurrentStations } from "@/store/clinic-store";
+import { useStations } from "@/store/station-store";
+import { navGroupsFor } from "./nav-items";
 import { SidebarItem } from "./sidebar-item";
+import { StationDialog } from "./station-dialog";
 import styles from "./sidebar.module.css";
 
-const PRIMARY = "/register";
-
 /** Desktop only; phones and tablets use MobileNav */
-export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+export function Sidebar() {
   const pathname = usePathname();
-  const { today, me } = useClinicStore();
-  const allowed = navItemsFor(me.role);
-  const primaryItem = allowed.find((item) => item.href === PRIMARY);
-  const groups = NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => item !== primaryItem && allowed.includes(item)),
-  })).filter((group) => group.items.length);
-  const records = useRecords();
-  const todayCount = records.filter((r) => r.date === today).length;
+  const { me } = useClinicStore();
+  const { posting } = useStations();
+  const stations = useCurrentStations();
+  const posted = can(me.role, "register");
 
   return (
-    <div className={styles.sidebar} data-collapsed={collapsed || undefined}>
-      <Link href="/" className={styles.brand} aria-label="TWS Laboratory หน้าหลัก">
-        {collapsed ? (
-          <Image src="/images/logo-mark-clear.webp" alt="" width={40} height={34} unoptimized />
-        ) : (
-          <Image src="/images/logo-clear.webp" alt="" width={128} height={88} unoptimized priority />
-        )}
+    <div className={styles.sidebar}>
+      <Link href="/" className={styles.brand} aria-label="TWS Laboratory หน้าแรก">
+        <span className={styles.logo}>
+          <Image src="/images/logo-clear.webp" alt="" width={48} height={33} unoptimized priority />
+        </span>
+        <span className={styles.brandText}>
+          TWS LABORATORY
+          <small>ระบบตรวจสุขภาพ</small>
+        </span>
       </Link>
 
-      <button
-        type="button"
-        className={styles.toggle}
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        aria-label={collapsed ? "ขยายเมนู" : "ย่อเมนู"}
-        title={collapsed ? "ขยายเมนู" : "ย่อเมนู"}
-      >
-        <ChevronLeft size={16} aria-hidden />
-      </button>
-
       <m.nav layoutScroll layoutRoot className={styles.nav} aria-label="เมนูหลัก">
-        {primaryItem && <SidebarItem item={primaryItem} active={pathname === PRIMARY} collapsed={collapsed} primary />}
-        {groups.map((group) => (
-          <div key={group.label} className={styles.group} data-bottom={group.bottom}>
+        {navGroupsFor(me.role).map((group) => (
+          <div key={group.label}>
             <p className={styles.groupLabel}>{group.label}</p>
             <ul>
               {group.items.map((item) => (
                 <li key={item.href}>
-                  <SidebarItem
-                    item={item}
-                    active={item.href === pathname}
-                    collapsed={collapsed}
-                    badge={item.href === "/patients" ? todayCount : undefined}
-                  />
+                  <SidebarItem item={item} active={item.href === pathname} />
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </m.nav>
+
+      <div className={styles.foot}>
+        <div className={styles.person}>
+          <i aria-hidden>{me.name.replace(/^[เแโใไ]/, "")[0]?.toUpperCase()}</i>
+          <span>
+            {me.name}
+            <small>
+              {ROLE_LABEL[me.role]}
+              {posted && ` · ${postingLabel(posting, stations)}`}
+            </small>
+          </span>
+        </div>
+        <InstallButton className={styles.install} />
+        {posted && (
+          <StationDialog>
+            <button type="button" className={styles.posting}>
+              <Settings2 size={15} aria-hidden /> เปลี่ยนจุดตรวจประจำการ
+            </button>
+          </StationDialog>
+        )}
+      </div>
     </div>
   );
 }
