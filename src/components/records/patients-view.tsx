@@ -31,6 +31,8 @@ import styles from "./patients.module.css";
 
 const ImportDialog = dynamic(() => import("./import-dialog"), { ssr: false });
 
+/** Most people whose stickers are printed at once */
+const MAX_PEOPLE = 200;
 const PAGE_SIZE = 50;
 const ALL = "all";
 
@@ -121,7 +123,9 @@ export function PatientsView({ company, initialMonth }: Props) {
   const current = Math.min(page, pages - 1);
   const start = current * PAGE_SIZE;
   const none = results.length === 0;
-  const tooMany = results.length > MAX_IMAGE_STICKERS;
+  const tooMany = results.length > MAX_PEOPLE;
+  const stickerCount = useMemo(() => results.reduce((n, r) => n + stickersFor(r, tests, format.split).length, 0), [results, tests, format.split]);
+  const imageTooBig = stickerCount > MAX_IMAGE_STICKERS;
   const fileName = `${company ? company.replace(/[\\/:*?"<>|]/g, " ") : "ผู้รับบริการ"}-${date === ALL ? store.today : date}`;
 
   /** What the printed list says it contains */
@@ -200,9 +204,9 @@ export function PatientsView({ company, initialMonth }: Props) {
             {format.size !== "80x50" && (
               <ActionButton
                 tone="sky"
-                disabled={none || tooMany || drawing}
+                disabled={none || imageTooBig || drawing}
                 onClick={() =>
-                  save(() => downloadStickers(results.flatMap((r) => stickersFor(r, tests, false)), format, `สติ๊กเกอร์-${store.today}`))
+                  save(() => downloadStickers(results.flatMap((r) => stickersFor(r, tests, format.split)), format, `สติ๊กเกอร์-${store.today}`))
                 }
               >
                 <Download size={14} aria-hidden /> โหลดสติ๊กเกอร์ชุด (.png)
@@ -216,7 +220,11 @@ export function PatientsView({ company, initialMonth }: Props) {
           </div>
         </div>
         <p role="status" className={styles.warning}>
-          {error || (tooMany && `สติ๊กเกอร์ชุดทำได้ครั้งละไม่เกิน ${MAX_IMAGE_STICKERS} คน เลือกวันที่หรือหน่วยงานให้แคบลงก่อน`)}
+          {error || (tooMany
+              ? `พิมพ์สติ๊กเกอร์ชุดได้ครั้งละไม่เกิน ${MAX_PEOPLE} คน เลือกวันที่หรือหน่วยงานให้แคบลงก่อน`
+              : imageTooBig &&
+                format.size !== "80x50" &&
+                `โหลดรูปได้ครั้งละไม่เกิน ${MAX_IMAGE_STICKERS} ดวง (ตอนนี้ ${formatNumber(stickerCount)} ดวง) แต่ยังสั่งพิมพ์ได้ตามปกติ`)}
         </p>
         <div className={styles.filters}>
           <TextField.Root

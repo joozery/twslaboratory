@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Checkbox, Select } from "@radix-ui/themes";
+import { Select } from "@radix-ui/themes";
 import { Download, Printer, SlidersHorizontal, ZoomIn } from "lucide-react";
 import { StickerFormatFields } from "@/components/print/sticker-format-fields";
 import { StickerPreview } from "@/components/print/sticker-preview";
@@ -33,14 +33,12 @@ export function StickerPanel({ person, record, blocked }: Props) {
   const all = useTests();
   const [format] = useStickerFormat();
   const [copies, setCopies] = useState(1);
-  const [split, setSplit] = useState(false);
   const [adjusting, setAdjusting] = useState(true);
   const [zoomed, setZoomed] = useState(false);
   const { saving, error, save } = useSave();
   const { width, height } = STICKER_SIZES[format.size];
   const old = format.size === "80x50";
-  const splitting = split && !old;
-  const total = stickersFor(person, all, splitting).length * copies;
+  const total = stickersFor(person, all, format.split).length * copies;
   const ready = record && !blocked ? record : null;
 
   return (
@@ -60,15 +58,15 @@ export function StickerPanel({ person, record, blocked }: Props) {
           </ActionButton>
           <span>{total} ดวง</span>
         </div>
-        <div className={styles.zoom} data-zoomed={zoomed || undefined}>
-          <StickerPreview person={person} split={splitting} />
+        <div className={styles.zoom} tabIndex={0} role="group" aria-label="ตัวอย่างสติ๊กเกอร์ทุกดวง" data-zoomed={zoomed || undefined}>
+          <StickerPreview person={person} />
         </div>
       </div>
 
       <div className={styles.copies}>
-        <span>จำนวนดวงต่อชุด:</span>
+        <span>พิมพ์ซ้ำอย่างละ:</span>
         <Select.Root value={String(copies)} onValueChange={(v) => setCopies(Number(v))}>
-          <Select.Trigger aria-label="จำนวนดวงต่อชุด" />
+          <Select.Trigger aria-label="พิมพ์ซ้ำอย่างละ" />
           <Select.Content position="popper">
             {COPIES.map((n) => (
               <Select.Item key={n} value={String(n)}>
@@ -78,12 +76,7 @@ export function StickerPanel({ person, record, blocked }: Props) {
           </Select.Content>
         </Select.Root>
       </div>
-      {!old && (
-        <label className={styles.split}>
-          <Checkbox checked={split} onCheckedChange={(on) => setSplit(on === true)} /> แยกพิมพ์สติ๊กเกอร์ตามชนิดสิ่งส่งตรวจ (หลอดเลือด / ปัสสาวะ)
-        </label>
-      )}
-      <ActionButton tone="primary" className={styles.printButton} disabled={!ready} onClick={() => ready && print(ready, { copies, split: splitting })}>
+      <ActionButton tone="primary" className={styles.printButton} disabled={!ready} onClick={() => ready && print(ready, { copies })}>
         <Printer size={16} aria-hidden /> พิมพ์บาร์โค้ดทันที ({total} ดวง)
       </ActionButton>
       {!old && (
@@ -95,7 +88,7 @@ export function StickerPanel({ person, record, blocked }: Props) {
             ready &&
             save(async () => {
               const { downloadStickers } = await import("@/lib/sticker-image");
-              await downloadStickers(stickersFor(ready, all, splitting), format, `สติ๊กเกอร์-${barcodeOf(ready)}`);
+              await downloadStickers(stickersFor(ready, all, format.split), format, `สติ๊กเกอร์-${barcodeOf(ready)}`);
             })
           }
         >

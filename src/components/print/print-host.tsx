@@ -9,21 +9,20 @@ import { bangkokNow, formatNumber, thaiDate } from "@/lib/format";
 import type { Report } from "@/lib/stats";
 import type { VisitRecord } from "@/lib/types";
 import { barcodeOf } from "@/lib/records";
-import { STICKER_COLORS, STICKER_SIZES, stickersFor } from "@/lib/sticker";
-import { downloadStickers } from "@/lib/sticker-image";
+import { STICKER_COLORS, STICKER_SIZES, STICKER_SPLITS, stickersFor } from "@/lib/sticker";
+import { downloadStickers, MAX_IMAGE_STICKERS } from "@/lib/sticker-image";
 import { useSave } from "@/lib/use-save";
 import { useStickerFormat } from "@/lib/use-sticker-format";
 import { useSettings, useTests } from "@/store/clinic-store";
-import { Label } from "./label";
+import { AnySticker } from "./any-sticker";
 import { usePeoplePages, type Turn } from "./people-sheet";
 import { PrintPreview } from "./print-preview";
 import { ReferralSheet } from "./referral-sheet";
-import { Sticker } from "./sticker";
 import styles from "./print.module.css";
 import previewStyles from "./print-preview.module.css";
 
 export type PrintJob =
-  | { type: "sticker"; records: VisitRecord[]; copies: number; split: boolean; preview?: boolean }
+  | { type: "sticker"; records: VisitRecord[]; copies: number; preview?: boolean }
   | { type: "people"; records: VisitRecord[]; filters: string }
   | { type: "referral"; record: VisitRecord }
   | { type: "report"; report: Report };
@@ -129,7 +128,7 @@ function StickerPreviewPage({ job, onDone }: HostProps<StickerJob>) {
   const { saving, error, save } = useSave();
   const tests = useTests();
   const stickers = useStickers(job);
-  const { records, split } = job;
+  const { records } = job;
   const count = formatNumber(stickers.length * job.copies);
   const size = STICKER_SIZES[format.size].label;
   const fileName = `สติ๊กเกอร์-${records.length === 1 ? barcodeOf(records[0]) : bangkokNow().date}`;
@@ -137,7 +136,7 @@ function StickerPreviewPage({ job, onDone }: HostProps<StickerJob>) {
     <>
       <PrintPreview
         title={`หน้าเตรียมพิมพ์สติ๊กเกอร์บาร์โค้ด${records.length === 1 ? ` · ${records[0].name}` : ""}`}
-        detail={`${size} · จำนวน ${count} ดวง · ${STICKER_COLORS[format.color]}`}
+        detail={`${size} · จำนวน ${count} ดวง (${STICKER_SPLITS[format.split]}) · ${STICKER_COLORS[format.color]}`}
         tip="ตั้งขนาดกระดาษของเครื่องพิมพ์ให้ตรงกับขนาดนี้ · ขอบกระดาษ: ไม่มี (None) · Scale: 100%"
         onClose={onDone}
         actions={
@@ -153,8 +152,8 @@ function StickerPreviewPage({ job, onDone }: HostProps<StickerJob>) {
             {format.size !== "80x50" && (
               <ActionButton
                 tone="sky"
-                disabled={saving}
-                onClick={() => save(() => downloadStickers(records.flatMap((r) => stickersFor(r, tests, split)), format, fileName))}
+                disabled={saving || stickers.length > MAX_IMAGE_STICKERS}
+                onClick={() => save(() => downloadStickers(records.flatMap((r) => stickersFor(r, tests, format.split)), format, fileName))}
               >
                 <Download size={14} aria-hidden /> โหลดรูป (.png)
               </ActionButton>
@@ -163,11 +162,11 @@ function StickerPreviewPage({ job, onDone }: HostProps<StickerJob>) {
         }
       >
         <div className={previewStyles.stickers} data-single={stickers.length === 1 || undefined}>
-          {stickers.map(({ code, drawing }, i) => (
+          {stickers.map(({ title, drawing }, i) => (
             <figure key={i}>
               <figcaption>
                 <span>ดวงที่ {i + 1}</span>
-                <span>{code}</span>
+                <span>{title}</span>
               </figcaption>
               <div className={styles.stickerBox}>{drawing}</div>
             </figure>
@@ -182,17 +181,18 @@ function StickerPreviewPage({ job, onDone }: HostProps<StickerJob>) {
 }
 
 /** One drawing per sticker, before copies */
-function useStickers({ records, split }: StickerJob) {
+function useStickers({ records }: StickerJob) {
   const [format] = useStickerFormat();
   const tests = useTests();
   return useMemo(
     () =>
-      records.flatMap((r) => {
-        const code = barcodeOf(r);
-        if (format.size === "80x50") return [{ code, drawing: <Sticker {...r} id={code} testCount={r.tests.length} /> }];
-        return stickersFor(r, tests, split).map((data) => ({ code, drawing: <Label data={data} format={format} /> }));
-      }),
-    [records, split, format, tests],
+      records.flatMap((r) =>
+        stickersFor(r, tests, format.split).map((data) => ({
+          title: [data.mark, data.code].filter(Boolean).join(" · "),
+          drawing: <AnySticker data={data} testCount={r.tests.length} format={format} />,
+        })),
+      ),
+    [records, format, tests],
   );
 }
 

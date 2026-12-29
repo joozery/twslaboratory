@@ -313,7 +313,9 @@
 
 .zoom {
   width: 74%;
+  max-height: 420px;
   margin: 0 auto;
+  overflow-y: auto;
 }
 
 .zoom[data-zoomed] {
@@ -331,15 +333,6 @@
   justify-content: space-between;
   margin: 12px 0 10px;
   font-size: 13px;
-}
-
-.split {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .printButton {

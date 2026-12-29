@@ -10,8 +10,8 @@ import type { VisitRecord } from "@/lib/types";
 const PrintHost = dynamic(() => import("@/components/print/print-host"), { ssr: false });
 
 type Actions = {
-  /** Stickers for one or many people; split prints one per container, preview shows them before printing */
-  print: (records: VisitRecord | VisitRecord[], options?: { copies?: number; split?: boolean; preview?: boolean }) => void;
+  /** Stickers for one or many people; preview shows them before printing */
+  print: (records: VisitRecord | VisitRecord[], options?: { copies?: number; preview?: boolean }) => void;
   printReferral: (record: VisitRecord) => void;
   /** The list of people, shown before printing */
   printPeople: (records: VisitRecord[], filters: string) => void;
@@ -32,8 +32,8 @@ export function RecordActionsProvider({ children }: { children: React.ReactNode 
 
   const actions = useMemo<Actions>(
     () => ({
-      print: (records, { copies = 1, split = false, preview } = {}) =>
-        setJob({ type: "sticker", records: [records].flat(), copies, split, preview }),
+      print: (records, { copies = 1, preview } = {}) =>
+        setJob({ type: "sticker", records: [records].flat(), copies, preview }),
       printReferral: (record) => setJob({ type: "referral", record }),
       printPeople: (records, filters) => setJob({ type: "people", records, filters }),
       printReport: (report) => setJob({ type: "report", report }),

@@ -1,6 +1,6 @@
 import { shortThaiDate } from "./format";
 import { barcodeOf } from "./records";
-import { bySpecimen, SPECIMENS, testCode, type Test, type TestId } from "./tests";
+import { bySpecimen, SPECIMENS, testCode, testSpecimen, type Test, type TestId } from "./tests";
 import type { VisitRecord } from "./types";
 
 /** Millimetres. The first two have the same shape, so they share one drawing. */
@@ -13,15 +13,24 @@ export const STICKER_COLORS = { black: "ขาว-ดำคมชัด (กึ�
 export const STICKER_LAYOUTS = { standard: "มาตรฐาน", large: "บาร์โค้ดใหญ่", name: "ชื่อ + บาร์โค้ด" } as const;
 export const BARCODE_WIDTHS = { full: "ยาวเต็มแผ่น (แนะนำ)", long: "ยาวขึ้น", normal: "ปกติ" } as const;
 
+/** What one sticker covers */
+export const STICKER_SPLITS = {
+  test: "ดวงละ 1 รายการ",
+  lab: "ดวงละ 1 รายการ เฉพาะแล็บ",
+  specimen: "แยกตามหลอด / ปัสสาวะ",
+  one: "รวมดวงเดียว",
+} as const;
+
 /** Chosen on each computer, because every desk has its own printer */
 export type StickerFormat = {
+  split: keyof typeof STICKER_SPLITS;
   size: keyof typeof STICKER_SIZES;
   color: keyof typeof STICKER_COLORS;
   layout: keyof typeof STICKER_LAYOUTS;
   barcode: keyof typeof BARCODE_WIDTHS;
 };
 
-export const DEFAULT_FORMAT: StickerFormat = { size: "50x25", color: "black", layout: "standard", barcode: "full" };
+export const DEFAULT_FORMAT: StickerFormat = { split: "test", size: "50x25", color: "black", layout: "standard", barcode: "full" };
 
 export function parseFormat(raw: string | null): StickerFormat {
   let v: Partial<Record<keyof StickerFormat, unknown>> = {};
@@ -33,6 +42,7 @@ export function parseFormat(raw: string | null): StickerFormat {
   const pick = <T extends object>(value: unknown, all: T, fallback: keyof T) =>
     typeof value === "string" && Object.hasOwn(all, value) ? (value as keyof T) : fallback;
   return {
+    split: pick(v.split, STICKER_SPLITS, DEFAULT_FORMAT.split),
     size: pick(v.size, STICKER_SIZES, DEFAULT_FORMAT.size),
     color: pick(v.color, STICKER_COLORS, DEFAULT_FORMAT.color),
     layout: pick(v.layout, STICKER_LAYOUTS, DEFAULT_FORMAT.layout),
@@ -40,23 +50,32 @@ export function parseFormat(raw: string | null): StickerFormat {
   };
 }
 
-export type StickerData = { code: string; name: string; company: string; date: string; tests: string };
+export type StickerData = {
+  code: string;
+  name: string;
+  company: string;
+  date: string;
+  tests: string;
+  /** The test or container this sticker is for; missing when it covers everything */
+  mark?: string;
+};
 
 type Person = Pick<VisitRecord, "id" | "code" | "date" | "name" | "company" | "tests">;
 
-const toData = (r: Person, tests: TestId[], all: readonly Test[], prefix = ""): StickerData => ({
-  code: barcodeOf(r),
-  name: r.name,
-  company: r.company,
-  date: r.date,
-  tests: prefix + tests.map((t) => testCode(all, t)).join(", "),
-});
-
-/** One sticker, or one per container that has to be collected */
-export function stickersFor(r: Person, all: readonly Test[], split: boolean): StickerData[] {
-  const groups = split ? bySpecimen(all, r.tests) : [];
-  if (!groups.length) return [toData(r, r.tests, all)];
-  return groups.map((g) => toData(r, g.tests, all, `${SPECIMENS[g.specimen]}: `));
+/** One sticker for each test or container, or a single one when there is nothing to split */
+export function stickersFor(r: Person, all: readonly Test[], split: StickerFormat["split"]): StickerData[] {
+  const base = { code: barcodeOf(r), name: r.name, company: r.company, date: r.date };
+  const codes = (ids: TestId[]) => ids.map((id) => testCode(all, id)).join(", ");
+  const groups = split === "one" ? [] : bySpecimen(all, r.tests);
+  const parts =
+    split === "specimen"
+      ? groups.map((g) => ({ mark: SPECIMENS[g.specimen], tests: codes(g.tests) }))
+      : (split === "test" ? r.tests : r.tests.filter((id) => groups.some((g) => g.tests.includes(id)))).map((id) => ({
+          mark: codes([id]),
+          tests: groups.some((g) => g.tests.includes(id)) ? testSpecimen(all, id) : "",
+        }));
+  if (split === "one" || !parts.length) return [{ ...base, tests: codes(r.tests) }];
+  return parts.map((part) => ({ ...base, ...part }));
 }
 
 export const CANVAS = { width: 50, height: 25 };
@@ -106,6 +125,13 @@ export function stickerShapes(d: StickerData, { layout, barcode }: Pick<StickerF
     line(d.name, 3.9, 2.7, true, INNER * 0.5 - 1),
     { kind: "text", x: RIGHT, y: 3.9, bold: true, anchor: "end", ...code },
   ];
+  // which test the sticker is for has to be readable at arm's length
+  const mark = (y: number): Shape[] => {
+    const text = { ...fit(d.mark ?? "", 3.4, INNER * 0.7), kind: "text" as const, x: MARGIN, y, bold: true, anchor: "start" as const };
+    const room = INNER - textWidth(text.text, text.size) - 2;
+    return [text, { kind: "text", x: RIGHT, y, bold: false, anchor: "end", ...fit(d.tests, 2, room) }];
+  };
+  if (layout === "name" && d.mark) return [...head, bars(5.4, 14.2), ...mark(23.6)];
   if (layout === "name") return [...head, bars(5.4, 18.4)];
 
   const company = (y: number): Shape[] => [
@@ -113,8 +139,14 @@ export function stickerShapes(d: StickerData, { layout, barcode }: Pick<StickerF
     line(d.company, y, 2.2, true, INNER - 14.5, MARGIN + 5.1),
     { kind: "text", text: shortThaiDate(d.date), x: RIGHT, y, size: 1.9, bold: false, anchor: "end" },
   ];
+  // a container with several tests lists them all, on two lines if needed
+  const several = layout === "standard" && d.tests.includes(", ");
+  if (d.mark && !several) {
+    const [h, y] = layout === "large" ? [11.6, 19.9] : [9.8, 18.9];
+    return [...head, bars(5.2, h), ...(layout === "large" ? [] : [{ kind: "line", y: 15.8 } as const]), ...company(y), ...mark(23.7)];
+  }
   if (layout === "large") return [...head, bars(5.2, 14.4), { kind: "line", y: 20.4 }, ...company(23.6)];
-  const [first, second] = twoLines(d.tests);
+  const [first, second] = twoLines(d.mark ? `${d.mark}: ${d.tests}` : d.tests);
   if (!second) return [...head, bars(5.2, 11.2), { kind: "line", y: 17.2 }, ...company(20.3), line(first, 23.6, 2, false)];
   return [...head, bars(5.2, 9.4), { kind: "line", y: 15.4 }, ...company(18.4), line(first, 21.3, 1.9, false), line(second, 23.9, 1.9, false)];
 }
